@@ -31,6 +31,20 @@
 
 @media(max-width:790px){.home-panel{min-height:515px}.home-emblem{height:min(365px,54vh)}.home-center{padding:35px 15px;gap:21px}}
 @media(max-width:430px){.home-panel{min-height:440px}.home-emblem{height:min(325px,51vh)}.home-motto{font-size:12px}.brand h1{font-size:22px}}
+
+/* Firebase: integração isolada, sem alterar o estilo das matérias */
+.cloudbar{background:#171a1c;color:#f5f4f2;border-top:1px solid rgba(255,255,255,.13);display:flex;align-items:center;justify-content:space-between;gap:9px 14px;padding:7px max(16px,calc((100vw - 1460px)/2));font-family:Inter,'Segoe UI',Arial,sans-serif;flex-wrap:wrap;font-size:11px;min-height:40px}
+.cloudbar .cloud-ident{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.cloudbar .cloud-label{font-weight:700;letter-spacing:.65px;color:var(--yellow)}
+.cloudbar .cloud-status{font-size:11px;color:#c1c8c8}
+.cloudbar .cloud-status.problem{color:#ffb6b6}
+.cloudbar .cloud-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cloudbar .cloud-account{color:#e2ded9;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cloudbar .cloud-btn{font:inherit;font-weight:750;letter-spacing:.3px;padding:6px 10px;border-radius:5px;border:1px solid var(--yellow);background:transparent;color:var(--yellow);cursor:pointer}
+.cloudbar .cloud-btn:hover{background:var(--yellow);color:#181a1a}
+.cloudbar .cloud-btn:disabled{opacity:.55;cursor:wait}
+@media(max-width:640px){.cloudbar{padding:8px 12px}.cloudbar .cloud-ident{width:100%}.cloudbar .cloud-controls{width:100%;justify-content:space-between}}
+
 </style>
 </head>
 <body>
@@ -46,6 +60,11 @@
  </div>
  <div id="subjectTotals" class="headsubject" aria-label="Questões resolvidas por matéria"></div>
 </header>
+<div class="cloudbar" aria-label="Sincronização dos registros de estudo">
+  <div class="cloud-ident"><span class="cloud-label">☁ FIREBASE</span><span class="cloud-status" id="cloudStatus" role="status">LOCAL — dados apenas neste navegador</span></div>
+  <div class="cloud-controls"><span class="cloud-account" id="cloudAccount"></span><button type="button" class="cloud-btn" id="cloudLogin" disabled>ENTRAR COM GOOGLE</button><button type="button" class="cloud-btn" id="cloudLogout" hidden>SAIR</button></div>
+</div>
+
 <div class="yellow-stripe"></div>
 <div class="layout">
  <aside class="left">
@@ -183,7 +202,7 @@ function hydrate(raw){const x=fresh();for(const [date,day] of Object.entries(raw
 function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&[2,3,4].includes(x.version)&&x.days)return hydrate(x)}catch(_){}return fresh()}
 let state=load(),view='home',month='2026-12',selected=null;
 function getDay(d){return state.days[d] ||= {topic:'',studied:false,quizzes:[]}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state));renderTop();return true}catch(_){alert('Não foi possível salvar neste navegador. Faça um backup dos dados.');return false}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));renderTop();window.dispatchEvent(new Event('trt4:changed'));return true}catch(_){alert('Não foi possível salvar neste navegador. Faça um backup dos dados.');return false}}
 function countEntries(q){return(q.entries||[]).reduce((a,e)=>({q:a.q+e.questions,c:a.c+e.correct}),{q:0,c:0})}
 function metrics(){
  let grossHours=0;const gross=Object.fromEntries([...subjects.map(s=>[s.id,{q:0,c:0}]),['legacy',{q:0,c:0}]]);
@@ -274,8 +293,205 @@ $('historyBody').addEventListener('click',e=>{const row=e.target.closest('[data-
 $('exportJson').addEventListener('click',()=>download(JSON.stringify({schema_version:4,project:'TRT4 Policia Judicial - Jessica',exported_at:new Date().toISOString(),days:state.days,essays:state.essays,adjustments:state.adjustments||[]},null,2),'TRT4_JESSICA_BACKUP.json','application/json;charset=utf-8'));
 $('exportCsv').addEventListener('click',()=>{const rows=[['tipo','data','assunto','estudo_concluido','horas','materia','questoes','acertos','erros','revisar','situacao','linhas','tempo_min','tema_nota','norma_nota']];for(const [date,d] of Object.entries(state.days)){if(d.topic||d.studied)rows.push(['estudo',date,d.topic||'',d.studied?'sim':'nao',d.studied?3:0,'',0,0,0,'','','','','','']);for(const q of d.quizzes||[])for(const e of q.entries||[])rows.push(['simulado',date,d.topic||'','',0,subjects.find(s=>s.id===e.subject)?.name||'Sem divisão',e.questions,e.correct,e.questions-e.correct,q.review||'','','','','',''])}for(const e of state.essays)rows.push(['redacao',e.date,e.theme,'',0,'',0,0,0,e.review||'',e.status,e.lines??'',e.minutes??'',e.themeScore??'',e.langScore??'']);for(const a of state.adjustments||[])rows.push([a.kind==='hours'?'ajuste_horas':'ajuste_questoes',a.when||'',a.kind==='hours'?'DESCONTO DE HORAS':'DESCONTO DE QUESTÕES','',a.kind==='hours'?-(Number(a.amount)||0):0,a.subject?(subjects.find(s=>s.id===a.subject)?.name||'SEM DIVISÃO'):'',a.kind==='questions'?-(Number(a.amount)||0):0,a.kind==='questions'?-(Number(a.correct)||0):0,'','','','','','','']);download('\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n'),'TRT4_CONTROLE_REGISTROS.csv','text/csv;charset=utf-8')});
 $('importBtn').addEventListener('click',async()=>{const f=$('importFile').files[0];if(!f){$('backupFeedback').textContent='SELECIONE UM JSON';return}try{const x=JSON.parse(await f.text());let imported;if([2,3,4].includes(x?.schema_version)&&x.days&&typeof x.days==='object'&&!Array.isArray(x.days))imported=hydrate(x);else if(Array.isArray(x?.records)){imported=fresh();migrateRecords(x.records,imported.days)}else throw Error('FORMATO INVÁLIDO');for(const [date,d] of Object.entries(imported.days)){if(!validDate(date)||!Array.isArray(d.quizzes)||d.quizzes.some(q=>q.entries.some(e=>!Number.isInteger(e.questions)||e.questions<1||!Number.isInteger(e.correct)||e.correct<0||e.correct>e.questions)))throw Error('QUESTÕES OU DATAS INVÁLIDAS')}if(!confirm('IMPORTAR BACKUP? DATAS EXISTENTES SERÃO SUBSTITUÍDAS.'))return;state.days={...state.days,...imported.days};const merged=new Map(state.essays.map(e=>[e.id,e]));for(const essay of imported.essays)merged.set(essay.id,essay);state.essays=[...merged.values()];const adjusted=new Map((state.adjustments||[]).map(a=>[a.id,a]));for(const a of imported.adjustments||[])adjusted.set(a.id,a);state.adjustments=[...adjusted.values()];if(save()){$('backupFeedback').textContent='BACKUP IMPORTADO';show('backup')}}catch(err){$('backupFeedback').textContent='ERRO: '+err.message}});
+
+// Ponte isolada: mantém o armazenamento local e permite ativar a nuvem sem mudar os registros existentes.
+window.TRT4CloudBridge = {
+  read: () => JSON.parse(JSON.stringify(state)),
+  hasData: (data) => Object.values(data.days || {}).some(d => d?.studied || !!d?.topic || (d?.quizzes || []).length > 0)
+    || (data.essays || []).length > 0 || (data.adjustments || []).length > 0,
+  replace: (incoming) => {
+    if (!incoming || typeof incoming !== 'object' || !incoming.days || typeof incoming.days !== 'object') throw Error('Dados de nuvem inválidos');
+    state = hydrate(incoming);
+    localStorage.setItem(KEY, JSON.stringify(state));
+    selected = null;
+    resetEssay();
+    renderTop();
+    show('home');
+  }
+};
+
 resetEssay();renderMonth();renderTop();show('home');
 })();
+</script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+
+// Configuração pública do aplicativo Web, NÃO é chave privada de conta de serviço.
+const firebaseConfig = {
+  apiKey: "AIzaSyApmGQD4A4TvbuYBbrbRhE_KJ-glcMvrrg",
+  authDomain: "trt4-policia-judicial.firebaseapp.com",
+  projectId: "trt4-policia-judicial",
+  storageBucket: "trt4-policia-judicial.firebasestorage.app",
+  messagingSenderId: "576624538766",
+  appId: "1:576624538766:web:5d0dfa867e3e6b2af985df"
+};
+const SITE_ROLE = 'jessica';
+const SITE_LABEL = 'TRT4 — JÉSSICA';
+const bridge = window.TRT4CloudBridge;
+const status = document.getElementById('cloudStatus');
+const account = document.getElementById('cloudAccount');
+const login = document.getElementById('cloudLogin');
+const logout = document.getElementById('cloudLogout');
+const OWNER_KEY = 'trt4-cloud-owner-jessica-teste';
+let auth, db, currentUser = null, currentRef = null, unsubscribe = null;
+let initialized = false, writePending = false, writing = false, timer = null, session = 0;
+
+const describeError = (err) => {
+  const code = err?.code || '';
+  if (code === 'auth/popup-blocked') return 'POP-UP BLOQUEADO — permita janelas pop-up';
+  if (code === 'auth/unauthorized-domain') return 'DOMÍNIO NÃO AUTORIZADO NO FIREBASE';
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return 'LOGIN CANCELADO';
+  if (code === 'permission-denied') return 'ACESSO NEGADO PELAS REGRAS DO FIRESTORE';
+  if (!navigator.onLine) return 'SEM INTERNET — confira a conexão';
+  return 'ERRO NA NUVEM: ' + (code || err?.message || 'desconhecido');
+};
+function showStatus(msg, error = false) {
+  status.textContent = msg;
+  status.classList.toggle('problem', error);
+}
+function endSession() {
+  initialized = false;
+  writePending = false;
+  writing = false;
+  clearTimeout(timer);
+  if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+  currentRef = null;
+  currentUser = null;
+  account.textContent = '';
+  login.hidden = false;
+  logout.hidden = true;
+  login.disabled = false;
+  showStatus('LOCAL — dados apenas neste navegador');
+}
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function renderCloudState(state) {
+  bridge.replace(state);
+}
+async function setupUser(user) {
+  const ticket = ++session;
+  initialized = false;
+  currentUser = user;
+  login.hidden = true;
+  logout.hidden = false;
+  account.textContent = user.email || user.displayName || 'CONTA GOOGLE';
+  showStatus('VERIFICANDO REGISTROS NA NUVEM...');
+  let ref = doc(db, 'users', user.uid);
+  let remote;
+  try { remote = await getDoc(ref); }
+  catch (err) {
+    showStatus(describeError(err), true);
+    return;
+  }
+  if (ticket !== session) return;
+  const localData = bridge.read();
+  const hasLocal = bridge.hasData(localData);
+  const lastOwner = localStorage.getItem(OWNER_KEY);
+  if (lastOwner && lastOwner !== user.uid && hasLocal) {
+    showStatus('ESTE NAVEGADOR TEM REGISTROS DE OUTRA CONTA — FAÇA BACKUP JSON', true);
+    await signOut(auth);
+    return;
+  }
+  if (remote.exists()) {
+    const record = remote.data();
+    if (record.ownerSite !== SITE_ROLE || !record.data || !record.data.days) {
+      showStatus('ESTA CONTA JÁ ESTÁ VINCULADA A OUTRO SITE DO TRT4', true);
+      await signOut(auth);
+      return;
+    }
+    if (!bridge.hasData(record.data) && hasLocal) {
+      const ok = confirm('NUVEM VAZIA — ' + SITE_LABEL + '\n\nExistem registros neste navegador, mas o Firebase está vazio.\n\nClique OK para ENVIAR os registros locais para a nuvem.\n\nCancelar mantém os registros locais e interrompe a conexão.');
+      if (!ok) { await signOut(auth); return; }
+      try { await setDoc(ref, {ownerSite: SITE_ROLE, data: localData, updatedAt: serverTimestamp()}); }
+      catch (err) { showStatus(describeError(err), true); return; }
+    } else {
+      if (!same(localData, record.data) && hasLocal) {
+        const ok = confirm('ATENÇÃO — ' + SITE_LABEL + '\n\nExistem registros diferentes neste navegador e no Firebase.\n\nClique OK para usar os registros DA NUVEM neste dispositivo. Antes, é recomendado salvar um backup JSON dos registros locais.\n\nCancelar mantém os dados locais e interrompe a conexão.');
+        if (!ok) { await signOut(auth); return; }
+      }
+      if (!same(localData, record.data)) renderCloudState(record.data);
+    }
+  } else {
+    const ok = confirm('PRIMEIRO ACESSO — ' + SITE_LABEL + '\n\nConta: ' + (user.email || 'Google') + '\n\n' + (hasLocal ? 'Deseja enviar seus registros ATUAIS deste navegador para a nuvem? Faça backup JSON antes se desejar.' : 'Deseja criar seus registros vazios na nuvem?') + '\n\nConfirme se esta é a conta correta para este site.');
+    if (!ok) { await signOut(auth); return; }
+    try {
+      await setDoc(ref, { ownerSite: SITE_ROLE, data: localData, updatedAt: serverTimestamp() });
+    } catch (err) { showStatus(describeError(err), true); return; }
+  }
+  if (ticket !== session) return;
+  localStorage.setItem(OWNER_KEY, user.uid);
+  currentRef = ref;
+  initialized = true;
+  showStatus('SINCRONIZADO COM A NUVEM');
+  unsubscribe = onSnapshot(ref, snap => {
+    if (!initialized || !snap.exists()) return;
+    const remoteData = snap.data();
+    if (remoteData.ownerSite !== SITE_ROLE || !remoteData.data) {
+      showStatus('CONFLITO DE PERFIL — SINCRONIZAÇÃO INTERROMPIDA', true);
+      initialized = false;
+      return;
+    }
+    // Nunca sobrescrever dados locais que ainda estão sendo enviados.
+    if (writing || writePending) return;
+    const next = remoteData.data;
+    if (!same(bridge.read(), next)) renderCloudState(next);
+    showStatus('SINCRONIZADO COM A NUVEM');
+  }, err => showStatus(describeError(err), true));
+}
+async function flush() {
+  if (!initialized || !currentRef || writing || !writePending) return;
+  writing = true;
+  writePending = false;
+  showStatus('SALVANDO NA NUVEM...');
+  const snapshot = bridge.read();
+  try {
+    await setDoc(currentRef, {ownerSite: SITE_ROLE, data: snapshot, updatedAt: serverTimestamp()});
+    if (!writePending) showStatus('SALVO NA NUVEM');
+  } catch (err) {
+    writePending = true;
+    showStatus('DADOS LOCAIS SALVOS — NUVEM PENDENTE: ' + describeError(err), true);
+  } finally {
+    writing = false;
+    if (writePending && navigator.onLine) {
+      clearTimeout(timer);
+      timer = setTimeout(flush, 3500);
+    }
+  }
+}
+window.addEventListener('trt4:changed', () => {
+  if (!initialized) return;
+  writePending = true;
+  clearTimeout(timer);
+  timer = setTimeout(flush, 600);
+  showStatus('ALTERAÇÕES LOCAIS — AGUARDANDO SINCRONIZAÇÃO');
+});
+window.addEventListener('online', () => {if (initialized && writePending) flush();});
+login.addEventListener('click', async () => {
+  login.disabled = true;
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch(err) { showStatus(describeError(err), true); login.disabled = false; }
+});
+logout.addEventListener('click', async () => {
+  if (writePending || writing) {
+    const ok = confirm('HÁ DADOS AINDA NÃO CONFIRMADOS NA NUVEM. Recomendamos exportar o BACKUP JSON antes de sair. Deseja sair mesmo assim?');
+    if (!ok) return;
+  }
+  ++session;
+  await signOut(auth);
+});
+try {
+  const app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  db = getFirestore(app);
+  login.disabled = false;
+  onAuthStateChanged(auth, user => {
+    if (!user) { ++session; endSession(); return; }
+    setupUser(user).catch(e => showStatus(describeError(e), true));
+  }, err => showStatus(describeError(err), true));
+} catch (err) {
+  showStatus('FIREBASE INDISPONÍVEL — OS DADOS LOCAIS CONTINUAM FUNCIONANDO', true);
+}
 </script>
 </body>
 </html>
