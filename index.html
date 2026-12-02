@@ -100,6 +100,10 @@
   <div class="cloud-controls"><span class="cloud-account" id="cloudAccount"></span><button type="button" class="cloud-btn" id="cloudLogin" disabled>ENTRAR COM GOOGLE</button><button type="button" class="cloud-btn" id="cloudLogout" hidden>SAIR</button></div>
 </div>
 
+<div class="cloudbar" aria-label="Sincronização dos conteúdos compartilhados">
+  <div class="cloud-ident"><span class="cloud-label">📄 CONTEÚDOS</span><span class="cloud-status" id="sharedStatus" role="status">ENTRE COM GOOGLE PARA SINCRONIZAR</span></div>
+  <div class="cloud-controls"><button type="button" class="cloud-btn" id="sharedRetry" hidden>ATUALIZAR TEXTOS</button></div>
+</div>
 <div class="yellow-stripe"></div>
 <div class="layout">
  <aside class="left">
@@ -291,6 +295,10 @@ const localDate=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.ge
 function migrateRecords(arr,days){for(const [i,r] of arr.entries()){if(!r||!validDate(r.date))continue;const day=days[r.date] ||= {topic:'',studied:false,quizzes:[]};if(r.topic)day.topic=[day.topic,r.topic].filter(Boolean).join(' | ');if(Number(r.studyMin)>0&&STUDY.has(r.date))day.studied=true;if(Number(r.questions)>0)day.quizzes.push(normalizeQuiz({id:r.id||'old-'+i,subjects:[r.subject],questions:Number(r.questions),correct:Number(r.correct)||0,errors:r.errors||r.notes||'',doubts:r.doubts||''}))}}
 function hydrate(raw){const x=fresh();const plans=Object.fromEntries(subjects.filter(s=>typeof raw?.subjectPlans?.[s.id]==='string').map(s=>[s.id,raw.subjectPlans[s.id]]));for(const [date,day] of Object.entries(raw?.days||{})){if(!validDate(date)||!day||typeof day!=='object')continue;x.days[date]={topic:String(day.topic||''),studied:!!day.studied,quizzes:Array.isArray(day.quizzes)?day.quizzes.map(normalizeQuiz):[],...(typeof day.generalTopic==='string'?{generalTopic:day.generalTopic}:{}),...(validStudyMinutes(day.studyMinutes)?{studyMinutes:day.studyMinutes}:{})}}if(Array.isArray(raw?.essays))x.essays=raw.essays.filter(e=>e&&validDate(e.date)).map(e=>({...e,id:String(e.id||'e-'+Math.random()),theme:String(e.theme||''),status:e.status==='draft'?'draft':'completed'}));if(Array.isArray(raw?.adjustments))x.adjustments=raw.adjustments.map(a=>({...a,id:String(a.id||('adj-'+Math.random()))})).filter(a=>a&&['questions','hours'].includes(a.kind)&&Number.isFinite(Number(a.amount))&&Number(a.amount)>0&&(a.kind==='hours'||(a.subject==='legacy'||subjects.some(s=>s.id===a.subject))));if(Object.keys(plans).length)x.subjectPlans=plans;if(typeof raw?.essayNotes==='string')x.essayNotes=raw.essayNotes;if(Array.isArray(raw?.essayTimeLog))x.essayTimeLog=[...new Map(raw.essayTimeLog.filter(validEssayTimeEntry).map(e=>[e.id,{id:e.id,date:e.date,minutes:e.minutes}])).values()];return x}
 function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&[2,3,4].includes(x.version)&&x.days)return hydrate(x)}catch(_){}return fresh()}
+const CONTENT_ADMIN=false;
+// Conteúdo compartilhado em memória, separado dos registros privados.
+let sharedTexts={};
+const sharedValue=(key,fallback='')=>!CONTENT_ADMIN&&Object.prototype.hasOwnProperty.call(sharedTexts,key)?sharedTexts[key]:fallback;
 let state=load(),view='home',month='2026-12',selected=null;
 function getDay(d){return state.days[d] ||= {topic:'',studied:false,quizzes:[]}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));renderTop();window.dispatchEvent(new Event('trt4:changed'));return true}catch(_){alert('Não foi possível salvar neste navegador. Faça um backup dos dados.');return false}}
@@ -368,7 +376,7 @@ let selectedEdital=null;
     p.textContent='O Anexo II não apresenta conteúdo programático temático específico para a prova discursiva-redação. As condições e os critérios da prova estão descritos no Capítulo 14 do edital.';
     content.appendChild(p);
   }else{
-    $('editalPlan').value=state.subjectPlans?.[id] ?? editalPrograms[id].map(item=>'• '+item).join('\n');refreshMaterialPreview('editalPlan');
+    $('editalPlan').value=sharedValue('subject_'+id,state.subjectPlans?.[id] ?? editalPrograms[id].map(item=>'• '+item).join('\n'));refreshMaterialPreview('editalPlan');
   }
   $('editalGoEssay').classList.toggle('hidden',id!=='redacao');
   $('editalExtra').classList.add('hidden');
@@ -384,7 +392,7 @@ function renderMonth(){const isDec=month==='2026-12',y=isDec?2026:2027,m=isDec?1
  const cols=['DOM','SEG','TER','QUA','QUI','SEX','SÁB'].map(w=>`<div class="weekday">${w}</div>`);for(let i=0;i<first;i++)cols.push('<div class="day empty"></div>');
  for(let n=1;n<=last;n++){const d=`${y}-${String(m).padStart(2,'0')}-${String(n).padStart(2,'0')}`,t=dayType(d),rec=state.days[d],done=t==='study'?!!rec?.studied&&!!rec?.quizzes?.length:!!rec?.quizzes?.length,partial=t==='study'&&rec?.studied&&!rec?.quizzes?.length,label={study:'ESTUDO',general:'GERAL',final:'SIMULADO',exam:'PROVA',unplanned:''}[t];cols.push(`<button type="button" data-day="${d}" class="day ${t} ${done?'done':''} ${partial?'partial':''} ${selected===d&&t==='study'?'selected':''}" ${t==='unplanned'?'disabled':''} aria-label="${datePt(d)} ${label||'sem atividade'}"><span>${n}</span>${label?`<small>${label}</small>`:''}</button>`)}
  $('calendarMonth').innerHTML=`<h3>${isDec?'DEZEMBRO 2026':'JANEIRO 2027'}</h3><div class="calgrid">${cols.join('')}</div>`;}
-function openDay(d){const t=dayType(d);if(t==='unplanned')return;selected=d;month=d.slice(0,7);show('day');$('dayTitle').textContent=new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'}).toUpperCase();$('dayTag').className='tag '+(t==='general'||t==='final'?'red':'');$('dayTag').textContent={study:'ESTUDO DIÁRIO',general:'SIMULADO GERAL',final:'RETA FINAL',exam:'PROVA TRT4'}[t];$('dayHint').textContent={study:'ESTUDO + SIMULADO E CORREÇÃO',general:'SIMULADO GERAL DO CONTEÚDO ACUMULADO',final:'SOMENTE SIMULADOS E CORREÇÃO',exam:'DIA DA PROVA'}[t];$('dayTabs').classList.toggle('hidden',t!=='study');$('planTopic').value=getDay(d).topic||'';$('studyTime').value=getDay(d).studied||validStudyMinutes(getDay(d).studyMinutes)?formatStudyMinutes(studyMinutes(d,getDay(d))):'';$('generalTopic').value=getDay(d).generalTopic||'';refreshMaterialPreview('planTopic');refreshMaterialPreview('generalTopic');$('previousGeneralTopic').value=getDay(d).generalTopic||'';$('previousGeneralTopicField').classList.toggle('hidden',!getDay(d).generalTopic);$('generalFeedback').textContent='';$('previousStudyTopic').value=getDay(d).topic||'';$('previousStudyTopicField').classList.toggle('hidden',!getDay(d).topic);$('studyFeedback').textContent='';updateStudyButton();clearQuizForm();renderQuizzes();selectTab(t==='study'?'study':'quiz');if(t==='exam'){$('studySection').classList.add('hidden');$('quizSection').classList.add('hidden')}}
+function openDay(d){const t=dayType(d);if(t==='unplanned')return;selected=d;month=d.slice(0,7);show('day');$('dayTitle').textContent=new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'}).toUpperCase();$('dayTag').className='tag '+(t==='general'||t==='final'?'red':'');$('dayTag').textContent={study:'ESTUDO DIÁRIO',general:'SIMULADO GERAL',final:'RETA FINAL',exam:'PROVA TRT4'}[t];$('dayHint').textContent={study:'ESTUDO + SIMULADO E CORREÇÃO',general:'SIMULADO GERAL DO CONTEÚDO ACUMULADO',final:'SOMENTE SIMULADOS E CORREÇÃO',exam:'DIA DA PROVA'}[t];$('dayTabs').classList.toggle('hidden',t!=='study');$('planTopic').value=sharedValue('day_'+d,getDay(d).topic||'');$('studyTime').value=getDay(d).studied||validStudyMinutes(getDay(d).studyMinutes)?formatStudyMinutes(studyMinutes(d,getDay(d))):'';$('generalTopic').value=sharedValue('sim_'+d,getDay(d).generalTopic||'');refreshMaterialPreview('planTopic');refreshMaterialPreview('generalTopic');$('previousGeneralTopic').value=getDay(d).generalTopic||'';$('previousGeneralTopicField').classList.toggle('hidden',!getDay(d).generalTopic);$('generalFeedback').textContent='';$('previousStudyTopic').value=getDay(d).topic||'';$('previousStudyTopicField').classList.toggle('hidden',!getDay(d).topic);$('studyFeedback').textContent='';updateStudyButton();clearQuizForm();renderQuizzes();selectTab(t==='study'?'study':'quiz');if(t==='exam'){$('studySection').classList.add('hidden');$('quizSection').classList.add('hidden')}}
 function selectTab(which){const study=dayType(selected)==='study';$('generalContentSection').classList.toggle('hidden',!hasSimContent(selected));$('studySection').classList.toggle('hidden',!study||which!=='study');$('quizSection').classList.toggle('hidden',dayType(selected)==='exam'||study&&which!=='quiz');document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===which))}
 function updateStudyButton(){const day=getDay(selected),done=!!day.studied;$('studyTime').disabled=done;$('completeStudy').className='btn '+(done?'done':'green');$('completeStudy').textContent=done?`ESTUDO CONCLUÍDO (${formatStudyMinutes(studyMinutes(selected,day))}) — DESFAZER`:'FINALIZAR ESTUDO'}
 function renderQuizRows(){const arr=[...subjects,{id:'legacy',name:'REGISTRO ANTIGO SEM DIVISÃO'}];$('quizSubjects').innerHTML=arr.map(s=>`<div class="quizrow ${s.id==='legacy'?'hidden':''}" data-srow="${s.id}"><span class="subjectname">${s.name}</span><input type="number" data-count="${s.id}" min="0" max="1000" step="1" placeholder="0" aria-label="Questões ${s.name}"><input type="number" data-correct="${s.id}" min="0" max="1000" step="1" placeholder="0" aria-label="Acertos ${s.name}"><output data-errors="${s.id}">0</output></div>`).join('')}
@@ -394,8 +402,8 @@ function clearQuizForm(){$('quizForm').reset();$('editQuizId').value='';$('quizS
 function renderQuizzes(){const quizzes=getDay(selected).quizzes||[];$('savedQuizzes').innerHTML=quizzes.length?`<div class="divider"></div><h3>SIMULADOS REGISTRADOS (${quizzes.length})</h3><ul class="pastlist">${quizzes.map(q=>{const r=countEntries(q);return `<li class="pastitem"><div><strong>${fmt(r.q)} QUESTÕES · ${fmt(r.c)} ACERTOS · ${fmt(r.q-r.c)} ERROS</strong><br><small>${esc(q.entries.map(e=>subjects.find(s=>s.id===e.subject)?.short||'SEM DIVISÃO').join(' | '))}</small>${q.review?`<br><small>REVISAR: ${esc(q.review.slice(0,220))}</small>`:''}</div><div class="actions"><button type="button" class="btn" data-qedit="${esc(q.id)}">EDITAR</button><button type="button" class="btn red" data-qdelete="${esc(q.id)}">EXCLUIR</button></div></li>`}).join('')}</ul>`:''}
 function renderHistory(){const rows=[];for(const [d,day] of Object.entries(state.days)){const qq=(day.quizzes||[]).map(countEntries);const q=qq.reduce((a,b)=>a+b.q,0),c=qq.reduce((a,b)=>a+b.c,0);if(!day.studied&&!q&&!day.topic&&!day.generalTopic)continue;rows.push({d,day,q,c})}for(const e of state.essays)rows.push({d:e.date,essay:e});for(const e of state.essayTimeLog||[])rows.push({d:e.date,essayTime:e});rows.sort((a,b)=>b.d.localeCompare(a.d));$('historyBody').innerHTML=rows.length?rows.map(x=>x.essayTime?`<tr><td>${datePt(x.d)}</td><td>REDAÇÃO — ${x.essayTime.minutes>0?'TEMPO ADICIONADO':'TEMPO RETIRADO'}</td><td>${x.essayTime.minutes>0?'+':'−'}${formatStudyMinutes(Math.abs(x.essayTime.minutes))}</td><td>—</td><td>—</td></tr>`:x.essay?`<tr data-essayrecord="${esc(x.essay.id)}"><td>${datePt(x.d)}</td><td>REDAÇÃO: ${esc(x.essay.theme.slice(0,60))}</td><td>—</td><td>—</td><td>—</td></tr>`:`<tr data-date="${x.d}"><td><b>${datePt(x.d)}</b></td><td>${dayType(x.d)==='study'?'ESTUDO / SIMULADO':dayType(x.d)==='general'?'SIMULADO GERAL':'SIMULADO'}</td><td>${x.day.studied?formatStudyMinutes(studyMinutes(x.d,x.day)):'—'}</td><td>${x.q}</td><td>${x.c}</td></tr>`).join(''):'<tr><td colspan="5" class="emptymsg">NENHUM REGISTRO</td></tr>'}
 function resetEssay(){$('essayStudyTime').value='';$('essayNotesFeedback').textContent='';$('essayTimeFeedback').textContent=''}
-function renderEssays(){$('essayNotes').value=state.essayNotes||'';refreshMaterialPreview('essayNotes');$('essayTimeTotal').textContent=formatStudyMinutes(essayMinutes(state));resetEssay()}
-function changeEssayTime(sign){const input=$('essayStudyTime'),n=parseStudyTime(input.value),balance=essayMinutes(state);if(n===null){$('essayTimeFeedback').textContent='INFORME UM TEMPO VÁLIDO (EX.: 1h30 OU 45min)';input.focus();return}if(sign<0&&n>balance){$('essayTimeFeedback').textContent=`MÁXIMO DISPONÍVEL: ${formatStudyMinutes(balance)}`;return}const delta=sign*n;(state.essayTimeLog ||= []).push({id:'et-'+Date.now()+'-'+Math.random().toString(36).slice(2),date:localDate(),minutes:delta});state.essayNotes=$('essayNotes').value;if(save()){refreshMaterialPreview('essayNotes');$('essayTimeTotal').textContent=formatStudyMinutes(essayMinutes(state));input.value='';$('essayTimeFeedback').textContent=`${formatStudyMinutes(n)} ${sign>0?'ADICIONADOS':'RETIRADOS'}; TOTAL: ${formatStudyMinutes(essayMinutes(state))}`}}
+function renderEssays(){$('essayNotes').value=sharedValue('essayNotes',state.essayNotes||'');refreshMaterialPreview('essayNotes');$('essayTimeTotal').textContent=formatStudyMinutes(essayMinutes(state));resetEssay()}
+function changeEssayTime(sign){const input=$('essayStudyTime'),n=parseStudyTime(input.value),balance=essayMinutes(state);if(n===null){$('essayTimeFeedback').textContent='INFORME UM TEMPO VÁLIDO (EX.: 1h30 OU 45min)';input.focus();return}if(sign<0&&n>balance){$('essayTimeFeedback').textContent=`MÁXIMO DISPONÍVEL: ${formatStudyMinutes(balance)}`;return}const delta=sign*n;(state.essayTimeLog ||= []).push({id:'et-'+Date.now()+'-'+Math.random().toString(36).slice(2),date:localDate(),minutes:delta});if(CONTENT_ADMIN)state.essayNotes=$('essayNotes').value;if(save()){refreshMaterialPreview('essayNotes');$('essayTimeTotal').textContent=formatStudyMinutes(essayMinutes(state));input.value='';$('essayTimeFeedback').textContent=`${formatStudyMinutes(n)} ${sign>0?'ADICIONADOS':'RETIRADOS'}; TOTAL: ${formatStudyMinutes(essayMinutes(state))}`}}
 function download(content,name,mime){const url=URL.createObjectURL(new Blob([content],{type:mime}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 function csvCell(x){return '"'+String(x??'').replace(/"/g,'""')+'"'}
 function renderAdjustments(){
@@ -428,7 +436,7 @@ function initMaterialEditors(){
   const editor=$(id),preview=document.createElement('div'),edit=document.createElement('button'),hint=document.createElement('small');
   preview.className='pdf-content-preview hidden';preview.id=id+'PdfPreview';
   edit.type='button';edit.className='btn pdf-edit-toggle hidden';edit.textContent='EDITAR CONTEÚDO';edit.setAttribute('aria-controls',id);
-  hint.className='pdf-link-hint';hint.textContent='Cole o link do Google Drive no texto e salve para torná-lo clicável.';
+  hint.className='pdf-link-hint';hint.textContent=CONTENT_ADMIN?'Cole o link do Google Drive no texto e salve para torná-lo clicável.':'Conteúdo administrado no site André.';editor.readOnly=!CONTENT_ADMIN;
   editor.after(preview,edit,hint);pdfEditors.set(id,{editor,preview,edit,hint});
   edit.addEventListener('click',()=>{editor.classList.remove('hidden');preview.classList.add('hidden');edit.classList.add('hidden');hint.classList.remove('hidden');editor.focus();});
  }
@@ -438,14 +446,23 @@ function refreshMaterialPreview(id){
  const parts=splitMaterialLinks(editor.value),hasLinks=parts.some(p=>p.url);
  preview.replaceChildren();
  for(const part of parts){if(part.url){const a=document.createElement('a');a.href=part.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=part.text;a.title=part.url;preview.appendChild(a);}else preview.appendChild(document.createTextNode(part.text));}
- editor.classList.toggle('hidden',hasLinks);preview.classList.toggle('hidden',!hasLinks);edit.classList.toggle('hidden',!hasLinks);hint.classList.toggle('hidden',hasLinks);
+ editor.classList.toggle('hidden',hasLinks||!CONTENT_ADMIN);preview.classList.toggle('hidden',!hasLinks&&CONTENT_ADMIN);edit.classList.toggle('hidden',!hasLinks||!CONTENT_ADMIN);hint.classList.toggle('hidden',hasLinks&&CONTENT_ADMIN);
 }
 initMaterialEditors();
+if(!CONTENT_ADMIN)for(const id of ['savePlan','saveGeneralTopic','saveEditalPlan','saveEssayNotes'])$(id).classList.add('hidden');
+function applySharedTexts(texts){
+ sharedTexts=Object.fromEntries(Object.entries(texts||{}).filter(([k,v])=>typeof v==='string'&&/^(day_\d{4}-\d{2}-\d{2}|sim_\d{4}-\d{2}-\d{2}|subject_(pt|mrl|leg|dh|inf|esp)|essayNotes)$/.test(k)));
+ if(CONTENT_ADMIN)return;
+ // Atualiza apenas os textos visíveis: não limpa formulários de tempo ou questões.
+ if(view==='day'&&selected){$('planTopic').value=sharedValue('day_'+selected,state.days[selected]?.topic||'');$('generalTopic').value=sharedValue('sim_'+selected,state.days[selected]?.generalTopic||'');refreshMaterialPreview('planTopic');refreshMaterialPreview('generalTopic');}
+ if(view==='edital'&&subjects.some(s=>s.id===selectedEdital)){$('editalPlan').value=sharedValue('subject_'+selectedEdital,state.subjectPlans?.[selectedEdital]??editalPrograms[selectedEdital].map(item=>'• '+item).join('\n'));refreshMaterialPreview('editalPlan');}
+ if(view==='essay'){$('essayNotes').value=sharedValue('essayNotes',state.essayNotes||'');refreshMaterialPreview('essayNotes');}
+}
 
 // MENU E CALENDÁRIO
 document.querySelectorAll('[data-edital]').forEach(b=>b.addEventListener('click',()=>openEdital(b.dataset.edital)));
 $('saveEditalPlan').addEventListener('click',()=>{
-  if(!subjects.some(s=>s.id===selectedEdital))return;
+  if(!CONTENT_ADMIN||!subjects.some(s=>s.id===selectedEdital))return;
   const text=$('editalPlan').value;
   (state.subjectPlans ||= {})[selectedEdital]=text;
   if(save()){$('editalFeedback').textContent='CONTEÚDO SALVO';refreshMaterialPreview('editalPlan');}
@@ -474,31 +491,32 @@ $('adjustSubjects').addEventListener('click',e=>{
 $('adjustHistory').addEventListener('click',e=>{const btn=e.target.closest('button[data-undo-adjust]');if(!btn)return;state.adjustments=state.adjustments.filter(a=>a.id!==btn.dataset.undoAdjust);save();$('adjustFeedback').textContent='AJUSTE DESFEITO'});
 
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>selectTab(b.dataset.tab)));
-$('savePlan').addEventListener('click',()=>{const d=getDay(selected);d.topic=$('planTopic').value.trim();if(save()){$('studyFeedback').textContent='CONTEÚDO SALVO';refreshMaterialPreview('planTopic');}});
+$('savePlan').addEventListener('click',()=>{if(!CONTENT_ADMIN)return;const d=getDay(selected);d.topic=$('planTopic').value.trim();if(save()){$('studyFeedback').textContent='CONTEÚDO SALVO';refreshMaterialPreview('planTopic');}});
 $('completeStudy').addEventListener('click',()=>{if(dayType(selected)!=='study')return;const d=getDay(selected),wasDone=d.studied;
  if(wasDone){d.studyMinutes=studyMinutes(selected,d);d.studied=false;}
- else{if(!$('planTopic').value.trim()){$('studyFeedback').textContent='REGISTRE O CONTEÚDO ANTES DE CONCLUIR';return}const minutes=parseStudyTime($('studyTime').value);if(minutes===null){$('studyFeedback').textContent='INFORME UM TEMPO VÁLIDO (EX.: 3h20, 03:20 OU 45min)';$('studyTime').focus();return}d.topic=$('planTopic').value.trim();d.studyMinutes=minutes;d.studied=true;}
+ else{if(!$('planTopic').value.trim()){$('studyFeedback').textContent='REGISTRE O CONTEÚDO ANTES DE CONCLUIR';return}const minutes=parseStudyTime($('studyTime').value);if(minutes===null){$('studyFeedback').textContent='INFORME UM TEMPO VÁLIDO (EX.: 3h20, 03:20 OU 45min)';$('studyTime').focus();return}if(CONTENT_ADMIN)d.topic=$('planTopic').value.trim();d.studyMinutes=minutes;d.studied=true;}
  if(save()){if(!wasDone)refreshMaterialPreview('planTopic');$('studyTime').value=formatStudyMinutes(d.studyMinutes);updateStudyButton();$('studyFeedback').textContent=d.studied?`${formatStudyMinutes(d.studyMinutes)} ADICIONADOS AO TOTAL`:'CONCLUSÃO DESFEITA — VOCÊ PODE CORRIGIR O TEMPO E FINALIZAR NOVAMENTE';}
 });
 // SIMULADOS
-$('saveGeneralTopic').addEventListener('click',()=>{if(!hasSimContent(selected))return;getDay(selected).generalTopic=$('generalTopic').value;if(save()){$('generalFeedback').textContent='CONTEÚDO SALVO';refreshMaterialPreview('generalTopic');}});
+$('saveGeneralTopic').addEventListener('click',()=>{if(!CONTENT_ADMIN||!hasSimContent(selected))return;getDay(selected).generalTopic=$('generalTopic').value;if(save()){$('generalFeedback').textContent='CONTEÚDO SALVO';refreshMaterialPreview('generalTopic');}});
 renderQuizRows();$('quizSubjects').addEventListener('input',refreshQuiz);
 $('quizForm').addEventListener('submit',e=>{e.preventDefault();const r=collectQuiz();if(r.invalid||!r.q||!r.entries.length){$('quizFeedback').textContent='PREENCHA QUESTÕES E ACERTOS POR MATÉRIA (ACERTOS NÃO PODEM SUPERAR QUESTÕES)';return}const d=getDay(selected);const id=$('editQuizId').value||'q-'+Date.now()+'-'+Math.random().toString(36).slice(2);const record={id,entries:r.entries,review:$('quizReview').value.trim()};d.quizzes ||= [];const idx=d.quizzes.findIndex(q=>q.id===id);if(idx>=0)d.quizzes[idx]=record;else d.quizzes.push(record);if(save()){clearQuizForm();renderQuizzes();$('quizFeedback').textContent='SIMULADO SALVO'}});
 $('quizClear').addEventListener('click',clearQuizForm);
 $('savedQuizzes').addEventListener('click',e=>{const edit=e.target.closest('[data-qedit]'),del=e.target.closest('[data-qdelete]');if(del){if(confirm('EXCLUIR ESTE SIMULADO?')){const d=getDay(selected);d.quizzes=d.quizzes.filter(q=>q.id!==del.dataset.qdelete);if(save()){renderQuizzes();clearQuizForm()}}return}if(edit){const q=getDay(selected).quizzes.find(q=>q.id===edit.dataset.qedit);if(!q)return;clearQuizForm();$('editQuizId').value=q.id;$('quizReview').value=q.review||'';for(const z of q.entries){if(z.subject==='legacy')$('quizSubjects').querySelector('[data-srow="legacy"]').classList.remove('hidden');const row=$('quizSubjects').querySelector(`[data-srow="${z.subject}"]`);if(row){row.querySelector('[data-count]').value=z.questions;row.querySelector('[data-correct]').value=z.correct}}$('quizSaveBtn').textContent='SALVAR ALTERAÇÕES';refreshQuiz();$('quizForm').scrollIntoView({block:'center',behavior:'smooth'})}});
 // REDAÇÃO — anotações e tempo de estudo; registros antigos preservados.
-$('saveEssayNotes').addEventListener('click',()=>{state.essayNotes=$('essayNotes').value;if(save()){$('essayNotesFeedback').textContent='CONTEÚDO SALVO';refreshMaterialPreview('essayNotes');}});
+$('saveEssayNotes').addEventListener('click',()=>{if(!CONTENT_ADMIN)return;state.essayNotes=$('essayNotes').value;if(save()){$('essayNotesFeedback').textContent='CONTEÚDO SALVO';refreshMaterialPreview('essayNotes');}});
 $('addEssayTime').addEventListener('click',()=>changeEssayTime(1));
 $('removeEssayTime').addEventListener('click',()=>changeEssayTime(-1));
 // HISTÓRICO
 $('historyBody').addEventListener('click',e=>{const row=e.target.closest('[data-date]'),essay=e.target.closest('[data-essayrecord]');if(row)openDay(row.dataset.date);if(essay){const v=state.essays.find(e=>e.id===essay.dataset.essayrecord);if(v)alert([`REDAÇÃO — ${datePt(v.date)}`,v.theme,`Situação: ${v.status}`,`Linhas: ${v.lines??"—"}`,`Tempo: ${v.minutes??"—"} min`,`Tema: ${v.themeScore??"—"} / 7`,`Norma-padrão: ${v.langScore??"—"} / 3`,v.type||"",v.review||""].filter(Boolean).join("\n\n"))}});
 // BACKUP / EXPORTAÇÃO
-$('exportJson').addEventListener('click',()=>download(JSON.stringify({schema_version:4,project:'TRT4 Policia Judicial - Jessica',exported_at:new Date().toISOString(),days:state.days,essays:state.essays,adjustments:state.adjustments||[],...(state.subjectPlans?{subjectPlans:state.subjectPlans}:{}),...(typeof state.essayNotes==='string'?{essayNotes:state.essayNotes}:{}),...(state.essayTimeLog?{essayTimeLog:state.essayTimeLog}:{})},null,2),'TRT4_JESSICA_BACKUP.json','application/json;charset=utf-8'));
+$('exportJson').addEventListener('click',()=>download(JSON.stringify({schema_version:4,project:'TRT4 Policia Judicial - Jessica',exported_at:new Date().toISOString(),days:state.days,essays:state.essays,adjustments:state.adjustments||[],...(state.subjectPlans?{subjectPlans:state.subjectPlans}:{}),...(typeof state.essayNotes==='string'?{essayNotes:state.essayNotes}:{}),...(state.essayTimeLog?{essayTimeLog:state.essayTimeLog}:{}),...(!CONTENT_ADMIN&&Object.keys(sharedTexts).length?{sharedContentReference:sharedTexts}:{})},null,2),'TRT4_JESSICA_BACKUP.json','application/json;charset=utf-8'));
 $('exportCsv').addEventListener('click',()=>{const rows=[['tipo','data','assunto','estudo_concluido','horas','materia','questoes','acertos','erros','revisar','situacao','linhas','tempo_min','tema_nota','norma_nota']];for(const [date,d] of Object.entries(state.days)){if(d.topic||d.studied)rows.push(['estudo',date,d.topic||'',d.studied?'sim':'nao',d.studied?studyMinutes(date,d)/60:0,'',0,0,0,'','', '',d.studied?studyMinutes(date,d):'','','']);if(d.generalTopic)rows.push(['conteudo_simulado_geral',date,d.generalTopic,'',0,'',0,0,0,'','','','','','']);for(const q of d.quizzes||[])for(const e of q.entries||[])rows.push(['simulado',date,d.generalTopic||d.topic||'','',0,subjects.find(s=>s.id===e.subject)?.name||'Sem divisão',e.questions,e.correct,e.questions-e.correct,q.review||'','','','','',''])}for(const e of state.essays)rows.push(['redacao',e.date,e.theme,'',0,'',0,0,0,e.review||'',e.status,e.lines??'',e.minutes??'',e.themeScore??'',e.langScore??'']);if(typeof state.essayNotes==='string')rows.push(['conteudo_redacao','',state.essayNotes,'',0,'REDAÇÃO',0,0,0,'','','','','','']);for(const e of state.essayTimeLog||[])rows.push(['tempo_redacao',e.date,e.minutes>0?'ADICIONADO':'RETIRADO','',e.minutes/60,'REDAÇÃO',0,0,0,'','','',e.minutes,'','']);for(const a of state.adjustments||[])rows.push([a.kind==='hours'?'ajuste_horas':'ajuste_questoes',a.when||'',a.kind==='hours'?'DESCONTO DE HORAS':'DESCONTO DE QUESTÕES','',a.kind==='hours'?-(Number(a.amount)||0):0,a.subject?(subjects.find(s=>s.id===a.subject)?.name||'SEM DIVISÃO'):'',a.kind==='questions'?-(Number(a.amount)||0):0,a.kind==='questions'?-(Number(a.correct)||0):0,'','','','','','','']);download('\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n'),'TRT4_CONTROLE_REGISTROS.csv','text/csv;charset=utf-8')});
 $('importBtn').addEventListener('click',async()=>{const f=$('importFile').files[0];if(!f){$('backupFeedback').textContent='SELECIONE UM JSON';return}try{const x=JSON.parse(await f.text());let imported;if([2,3,4].includes(x?.schema_version)&&x.days&&typeof x.days==='object'&&!Array.isArray(x.days))imported=hydrate(x);else if(Array.isArray(x?.records)){imported=fresh();migrateRecords(x.records,imported.days)}else throw Error('FORMATO INVÁLIDO');for(const [date,d] of Object.entries(imported.days)){if(!validDate(date)||!Array.isArray(d.quizzes)||d.quizzes.some(q=>q.entries.some(e=>!Number.isInteger(e.questions)||e.questions<1||!Number.isInteger(e.correct)||e.correct<0||e.correct>e.questions)))throw Error('QUESTÕES OU DATAS INVÁLIDAS')}if(!confirm('IMPORTAR BACKUP? DATAS EXISTENTES SERÃO SUBSTITUÍDAS.'))return;state.days={...state.days,...imported.days};const merged=new Map(state.essays.map(e=>[e.id,e]));for(const essay of imported.essays)merged.set(essay.id,essay);state.essays=[...merged.values()];const adjusted=new Map((state.adjustments||[]).map(a=>[a.id,a]));for(const a of imported.adjustments||[])adjusted.set(a.id,a);state.adjustments=[...adjusted.values()];if(imported.subjectPlans)state.subjectPlans={...state.subjectPlans,...imported.subjectPlans};if(typeof imported.essayNotes==='string')state.essayNotes=imported.essayNotes;if(imported.essayTimeLog){const ledger=new Map((state.essayTimeLog||[]).map(e=>[e.id,e]));for(const e of imported.essayTimeLog)ledger.set(e.id,e);state.essayTimeLog=[...ledger.values()]}if(save()){$('backupFeedback').textContent='BACKUP IMPORTADO';show('backup')}}catch(err){$('backupFeedback').textContent='ERRO: '+err.message}});
 
 // Ponte isolada: mantém o armazenamento local e permite ativar a nuvem sem mudar os registros existentes.
 window.TRT4CloudBridge = {
+  applyShared: applySharedTexts,
   read: () => JSON.parse(JSON.stringify(state)),
   hasData: (data) => Object.values(data.days || {}).some(d => d?.studied || !!d?.topic || !!d?.generalTopic || (d?.quizzes || []).length > 0)
     || (data.essays || []).length > 0 || (data.adjustments || []).length > 0 || Object.keys(data.subjectPlans || {}).length > 0 || !!data.essayNotes || (data.essayTimeLog||[]).length>0,
@@ -555,6 +573,7 @@ function showStatus(msg, error = false) {
   status.classList.toggle('problem', error);
 }
 function endSession() {
+  closeShared();
   initialized = false;
   writePending = false;
   writing = false;
@@ -569,10 +588,70 @@ function endSession() {
   showStatus('LOCAL — dados apenas neste navegador');
 }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const sharedStatus=document.getElementById('sharedStatus'),sharedRetry=document.getElementById('sharedRetry');
+let sharedRef=null, sharedUnsubscribe=null, sharedKnown={}, sharedReady=false, sharedBusy=false, sharedQueued=null, sharedGeneration=0;
+function setSharedStatus(msg,error=false){sharedStatus.textContent=msg;sharedStatus.classList.toggle('problem',error);}
+function closeShared(){++sharedGeneration;if(sharedUnsubscribe)sharedUnsubscribe();sharedUnsubscribe=null;sharedRef=null;sharedKnown={};sharedReady=false;sharedBusy=false;sharedQueued=null;sharedRetry.hidden=true;bridge.applyShared({});setSharedStatus('ENTRE COM GOOGLE PARA SINCRONIZAR');}
+// Lista positiva de campos: nenhuma hora, questão, resposta, nota, revisão ou UID é publicada.
+function extractShared(data,known={}){
+ const texts={};
+ for(const [date,d] of Object.entries(data.days||{})){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
+  if(typeof d.topic==='string')texts['day_'+date]=d.topic;
+  if(typeof d.generalTopic==='string')texts['sim_'+date]=d.generalTopic;
+ }
+ for(const id of ['pt','mrl','leg','dh','inf','esp'])if(typeof data.subjectPlans?.[id]==='string')texts['subject_'+id]=data.subjectPlans[id];
+ if(typeof data.essayNotes==='string')texts.essayNotes=data.essayNotes;
+ return texts;
+}
+// O documento privado do administrador é salvo primeiro. Só depois espelhamos os textos.
+async function publishShared(data){
+ if(SITE_ROLE!=='andre'||!sharedRef||!initialized)return;
+ sharedQueued=data;
+ if(!sharedReady||sharedBusy)return;
+ const gen=sharedGeneration,ref=sharedRef;
+ sharedBusy=true;
+ try{
+  while(sharedQueued&&gen===sharedGeneration&&initialized){
+   const snapshot=sharedQueued;sharedQueued=null;
+   const texts=extractShared(snapshot,sharedKnown);
+   const patch=Object.fromEntries(Object.entries(texts).filter(([k,v])=>sharedKnown[k]!==v));
+   if(Object.keys(patch).length){
+    setSharedStatus('PUBLICANDO TEXTOS COMPARTILHADOS...');
+    try{await setDoc(ref,{texts:patch,updatedAt:serverTimestamp()},{merge:true});}
+    catch(err){if(gen===sharedGeneration){sharedQueued=sharedQueued||snapshot;setSharedStatus('TEXTOS PENDENTES — '+describeError(err),true);}return;}
+    if(gen!==sharedGeneration)return;
+    sharedKnown={...sharedKnown,...patch};
+   }
+   if(gen===sharedGeneration)setSharedStatus('TEXTOS COMPARTILHADOS SINCRONIZADOS');
+  }
+ }finally{if(gen===sharedGeneration)sharedBusy=false;}
+}
+async function startShared(){
+ closeShared();if(!initialized||!currentUser)return;
+ const gen=sharedGeneration;sharedRef=doc(db,'sharedContent','trt4');sharedRetry.hidden=false;
+ setSharedStatus('CONECTANDO CONTEÚDOS COMPARTILHADOS...');
+ if(SITE_ROLE==='andre'){
+  try{const snap=await getDoc(sharedRef);if(gen!==sharedGeneration)return;sharedKnown=snap.exists()?snap.data().texts||{}:{};sharedReady=true;await publishShared(sharedQueued||bridge.read());}
+  catch(err){if(gen===sharedGeneration)setSharedStatus('COMPARTILHAMENTO NÃO ATIVADO — '+describeError(err),true);}
+ }else{
+  sharedUnsubscribe=onSnapshot(sharedRef,snap=>{
+   if(gen!==sharedGeneration)return;
+   sharedReady=true;bridge.applyShared(snap.exists()?snap.data().texts||{}:{});
+   setSharedStatus(snap.exists()?'TEXTOS RECEBIDOS DO SITE ANDRÉ':'AGUARDANDO A PRIMEIRA PUBLICAÇÃO DO SITE ANDRÉ');
+  },err=>{if(gen===sharedGeneration){setSharedStatus('COMPARTILHAMENTO NÃO ATIVADO — '+describeError(err),true);}});
+ }
+}
+sharedRetry.addEventListener('click',()=>{
+ if(!initialized)return;
+ if(SITE_ROLE==='andre'&&(writing||writePending)){setSharedStatus('AGUARDANDO O SALVAMENTO DOS REGISTROS PRIVADOS...');flush();return;}
+ if(SITE_ROLE==='andre'&&sharedReady)publishShared(bridge.read());else startShared();
+});
 function renderCloudState(state) {
   bridge.replace(state);
 }
 async function setupUser(user) {
+  closeShared();
   const ticket = ++session;
   initialized = false;
   currentUser = user;
@@ -627,6 +706,7 @@ async function setupUser(user) {
   currentRef = ref;
   initialized = true;
   showStatus('SINCRONIZADO COM A NUVEM');
+  startShared();
   unsubscribe = onSnapshot(ref, snap => {
     if (!initialized || !snap.exists()) return;
     const remoteData = snap.data();
@@ -651,6 +731,7 @@ async function flush() {
   try {
     await setDoc(currentRef, {ownerSite: SITE_ROLE, data: snapshot, updatedAt: serverTimestamp()});
     if (!writePending) showStatus('SALVO NA NUVEM');
+    publishShared(snapshot);
   } catch (err) {
     writePending = true;
     showStatus('DADOS LOCAIS SALVOS — NUVEM PENDENTE: ' + describeError(err), true);
@@ -669,7 +750,7 @@ window.addEventListener('trt4:changed', () => {
   timer = setTimeout(flush, 600);
   showStatus('ALTERAÇÕES LOCAIS — AGUARDANDO SINCRONIZAÇÃO');
 });
-window.addEventListener('online', () => {if (initialized && writePending) flush();});
+window.addEventListener('online', () => {if (initialized && writePending) flush();else if(initialized){if(SITE_ROLE==='andre'&&sharedReady)publishShared(bridge.read());else if(!sharedReady)startShared();}});
 login.addEventListener('click', async () => {
   login.disabled = true;
   try { await signInWithPopup(auth, new GoogleAuthProvider()); }
