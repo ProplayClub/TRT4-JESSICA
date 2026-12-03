@@ -433,7 +433,25 @@ function addAdjustment(a){state.adjustments ||= [];state.adjustments.push({id:'a
 
 // Visualização segura de links: nenhuma alteração no valor original do textarea.
 const pdfEditors=new Map();
-function splitMaterialLinks(value){
+function materialLinkKind(text,index,defaultKind){
+ const start=text.lastIndexOf('\n',index-1)+1;
+ const classify=label=>{
+  const normalized=label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const markers=[...normalized.matchAll(/\bsimulados?\b|\bpdf\s+(?:de\s+)?estudo\b|\bmaterial\s+de\s+estudo\b/g)];
+  return markers.length?(markers.at(-1)[0].startsWith('simulado')?'simulado':'estudo'):null;
+ };
+ const prefix=text.slice(start,index);
+ const current=classify(prefix);if(current)return current;
+ // Também aceita o link sozinho na linha logo abaixo do rótulo.
+ if(!prefix.trim()&&start>0){
+  const previous=text.slice(0,start-1).split('\n').at(-1).trim();
+  if(previous&&!/https?:\/\//i.test(previous)&&(/:\s*$/.test(previous)||/^(?:[\s📄📝-]*)(?:pdf\s+(?:de\s+)?estudo|simulados?(?:\s+.+)?)$/iu.test(previous))){
+   const kind=classify(previous);if(kind)return kind;
+  }
+ }
+ return defaultKind;
+}
+function splitMaterialLinks(value,defaultKind='estudo'){
  const text=String(value??'');const parts=[];let pos=0;
  for(const match of text.matchAll(/https?:\/\/[^\s<>"'\[\]]+/gi)){
   let url=match[0].replace(/[.,;!?]+$/,'');
@@ -441,7 +459,8 @@ function splitMaterialLinks(value){
   let parsed;try{parsed=new URL(url);if(!['http:','https:'].includes(parsed.protocol))continue;}catch(_){continue;}
   if(match.index>pos)parts.push({text:text.slice(pos,match.index)});
   const pdf=/(^|\.)drive\.google\.com$/i.test(parsed.hostname)||/(^|\.)docs\.google\.com$/i.test(parsed.hostname)||/\.pdf$/i.test(parsed.pathname);
-  parts.push({text:pdf?'📄 Abrir PDF de estudo':url,url});pos=match.index+url.length;
+  const kind=materialLinkKind(text,match.index,defaultKind);
+  parts.push({text:pdf?(kind==='simulado'?'📄 Abrir Simulado!':'📄 Abrir PDF de Estudo!'):url,url});pos=match.index+url.length;
  }
  if(pos<text.length)parts.push({text:text.slice(pos)});return parts;
 }
@@ -457,7 +476,7 @@ function initMaterialEditors(){
 }
 function refreshMaterialPreview(id){
  const ui=pdfEditors.get(id);if(!ui)return;const {editor,preview,edit,hint}=ui;
- const parts=splitMaterialLinks(editor.value),hasLinks=parts.some(p=>p.url);
+ const parts=splitMaterialLinks(editor.value,id==='generalTopic'?'simulado':'estudo'),hasLinks=parts.some(p=>p.url);
  preview.replaceChildren();
  for(const part of parts){if(part.url){const a=document.createElement('a');a.href=part.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=part.text;a.title=part.url;preview.appendChild(a);}else preview.appendChild(document.createTextNode(part.text));}
  editor.classList.toggle('hidden',hasLinks||!CONTENT_ADMIN);preview.classList.toggle('hidden',!hasLinks&&CONTENT_ADMIN);edit.classList.toggle('hidden',!hasLinks||!CONTENT_ADMIN);hint.classList.toggle('hidden',hasLinks&&CONTENT_ADMIN);
