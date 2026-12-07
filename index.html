@@ -150,7 +150,7 @@
   <section class="surface" id="calendarView">
    <div class="panelhead"><h2>CRONOGRAMA</h2></div>
    <div id="calendarMonth" class="month"></div>
-   <div class="calendar-foot"><span><strong id="studyDayCount">34</strong> dias de estudo</span><span><strong>5</strong> simulados gerais</span><span><strong>10</strong> dias de simulados finais</span><span class="pending-legend"><strong id="pendingMonthCount">0</strong> dias com pendências</span></div>
+   <div class="calendar-foot"><span><strong id="studyDayCount">34</strong> dias de estudo</span><span><strong id="generalDayCount">5</strong> simulados gerais (1 na reta final)</span><span><strong>6</strong> dias de reta final</span><span class="pending-legend"><strong id="pendingMonthCount">0</strong> dias com pendências</span></div>
   </section>
   <section class="surface hidden" id="dayView"><div class="content">
    <button id="backMonth" class="back" type="button">← VOLTAR AO MÊS</button>
@@ -161,13 +161,13 @@
     <div class="field" style="margin-top:12px;max-width:240px"><label for="studyTime">TEMPO ESTUDADO</label><input type="text" id="studyTime" placeholder="Ex.: 3h20 ou 45min" autocomplete="off" maxlength="18" aria-describedby="studyTimeHint"><small id="studyTimeHint" style="color:var(--muted,#667278)">Informe somente o tempo efetivamente estudado.</small></div>
     <div class="actions"><button class="btn" id="savePlan" type="button">SALVAR CONTEÚDO</button><button class="btn green" id="completeStudy" type="button">FINALIZAR ESTUDO</button></div>
     <div id="studyFeedback" class="feedback" role="status"></div>
-    <div class="field hidden" id="previousGeneralTopicField"><label for="previousGeneralTopic">CONTEÚDO DE SIMULADO ANTERIORMENTE REGISTRADO (PRESERVADO)</label><textarea id="previousGeneralTopic" rows="4" readonly></textarea></div>
+
    </section>
    <section class="block hidden" id="generalContentSection"><div class="blockhead"><h3>CONTEÚDO SIMULADO GERAL</h3></div>
     <div class="field"><label for="generalTopic">MATÉRIAS E ASSUNTOS</label><textarea id="generalTopic" rows="4" placeholder="Registre o conteúdo acumulado reservado para este simulado geral"></textarea></div>
     <div class="actions"><button class="btn" id="saveGeneralTopic" type="button">SALVAR CONTEÚDO</button></div>
     <div id="generalFeedback" class="feedback" role="status"></div>
-    <div class="field hidden" id="previousStudyTopicField"><label for="previousStudyTopic">CONTEÚDO DE ESTUDO ANTERIORMENTE REGISTRADO (PRESERVADO)</label><textarea id="previousStudyTopic" rows="4" readonly></textarea></div>
+
    </section>
    <section class="block" id="quizSection"><div class="blockhead"><h3 id="quizTitle">SIMULADO DO DIA</h3></div>
     <form id="quizForm"><input type="hidden" id="editQuizId">
@@ -264,7 +264,7 @@ const subjects=[
 ];
 const $=id=>document.getElementById(id);const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dayType=date=>STUDY.has(date)?'study':GENERAL.has(date)?'general':FINAL.has(date)?'final':date==='2027-01-31'?'exam':'unplanned';
-const STUDY=new Set(),GENERAL=new Set(['2026-12-06','2026-12-13','2026-12-20','2026-12-30','2027-01-10']),FINAL=new Set();
+const STUDY=new Set(),GENERAL=new Set(['2026-12-13','2026-12-20','2026-12-30','2027-01-10']),FINAL=new Set();
 // Duração antiga usada somente para manter as horas dos registros já concluídos.
 const legacyStudyMinutes=date=>['2027-01-18','2027-01-19'].includes(date)?300:180;
 const validStudyMinutes=n=>Number.isInteger(n)&&n>0&&n<=1440;
@@ -278,10 +278,10 @@ function parseStudyTime(value){const v=String(value).trim().toLowerCase().replac
  return validStudyMinutes(n)?n:null;
 }
 // Datas antigas preservadas para não perder horas registradas antes da mudança do calendário.
-const recordedStudyDate=date=>STUDY.has(date)||['2026-12-02','2026-12-30'].includes(date);
+const recordedStudyDate=date=>STUDY.has(date)||['2026-12-02','2026-12-03','2026-12-04','2026-12-05','2026-12-07','2026-12-30'].includes(date);
 const hasSimContent=date=>['general','final'].includes(dayType(date));
 function fillDays(a,b,set){for(let d=new Date(a+'T12:00:00Z'),end=new Date(b+'T12:00:00Z');d<=end;d.setUTCDate(d.getUTCDate()+1))set.add(d.toISOString().slice(0,10))}
-[['2026-12-03','2026-12-05'],['2026-12-07','2026-12-12'],['2026-12-14','2026-12-19'],['2026-12-21','2026-12-23'],['2026-12-28','2026-12-29'],['2027-01-04','2027-01-09'],['2027-01-11','2027-01-16'],['2027-01-18','2027-01-19']].forEach(([a,b])=>fillDays(a,b,STUDY));fillDays('2027-01-20','2027-01-23',FINAL);fillDays('2027-01-25','2027-01-30',FINAL);
+[['2026-12-08','2026-12-12'],['2026-12-14','2026-12-19'],['2026-12-21','2026-12-23'],['2026-12-28','2026-12-29'],['2027-01-04','2027-01-09'],['2027-01-11','2027-01-16'],['2027-01-18','2027-01-23']].forEach(([a,b])=>fillDays(a,b,STUDY));fillDays('2027-01-25','2027-01-30',FINAL);
 const validDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&!Number.isNaN(Date.parse(d+'T12:00:00Z'));
 const datePt=d=>d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4);
 const fmt=n=>Number(n||0).toLocaleString('pt-BR');
@@ -353,8 +353,8 @@ function metrics(){
   $('planningProgressCards').innerHTML=cards.map(([name,val,detail])=>`<div class="plan-kpi"><span>${name}</span><strong>${val}</strong><small>${detail}</small></div>`).join('');
   $('planningProgressFill').style.width=Math.min(100,progress)+'%';$('planningProgress').setAttribute('aria-valuenow',String(Math.min(100,Math.round(progress))));
   $('planningProgressNote').textContent=`${pct(progress)} da meta de horas de estudo ativo registrada. Este indicador usa as horas dos dias concluídos antes de descontos globais, exclui redação e não mede a cobertura dos tópicos.`;
-  const fullFinal=['2027-01-20','2027-01-23','2027-01-27'].filter(d=>FINAL.has(d)).length;
-  const facts=[['Tópicos do edital',String(planningSubjects.reduce((a,s)=>a+s.topics,0))],['Dias de estudo ativo',String(STUDY.size)],['Capacidade de referência',formatStudyMinutes(calendarMinutes)],['Carga planejada',formatStudyMinutes(goal)],['Margem de referência',formatStudyMinutes(Math.max(0,calendarMinutes-goal))],['Simulados e correções diários (1h/dia)',formatStudyMinutes(STUDY.size*60)],['Simulados gerais programados',String(GENERAL.size+fullFinal)],['Reta final (20–30/01, exceto 24/01)',`${FINAL.size} dias`],['Prova objetiva e redação','31/01/2027']];
+  const fullFinal=['2027-01-27'].filter(d=>FINAL.has(d)).length;
+  const facts=[['Tópicos do edital',String(planningSubjects.reduce((a,s)=>a+s.topics,0))],['Dias de estudo ativo',String(STUDY.size)],['Capacidade de referência',formatStudyMinutes(calendarMinutes)],['Carga planejada',formatStudyMinutes(goal)],['Margem de referência',formatStudyMinutes(Math.max(0,calendarMinutes-goal))],['Simulados e correções diários (1h/dia)',formatStudyMinutes(STUDY.size*60)],['Simulados gerais programados',String(GENERAL.size+fullFinal)],['Reta final (25–30/01)',`${FINAL.size} dias`],['Prova objetiva e redação','31/01/2027']];
   $('planningCalendar').innerHTML=facts.map(([name,val])=>`<div class="plan-fact"><span>${name}</span><strong>${val}</strong></div>`).join('');
   const performance=planningSubjects.map(s=>({label:label(s),...m.per[s.id]}));if(m.per.legacy.q)performance.push({label:'Sem divisão',...m.per.legacy});performance.push({label:'TOTAL',q:m.q,c:m.c});
   $('planningPerformance').innerHTML=performance.map(s=>`<tr><td>${s.label}</td><td>${fmt(s.q)}</td><td>${fmt(s.c)}</td><td>${s.q?pct(s.c/s.q*100):'—'}</td></tr>`).join('');
@@ -405,8 +405,8 @@ function openMonth(m){month=m;show('calendar')}
 function renderMonth(){const isDec=month==='2026-12',y=isDec?2026:2027,m=isDec?12:1,last=new Date(y,m,0).getDate(),first=new Date(y,m-1,1).getDay();
  const cols=['DOM','SEG','TER','QUA','QUI','SEX','SÁB'].map(w=>`<div class="weekday">${w}</div>`);for(let i=0;i<first;i++)cols.push('<div class="day empty"></div>');
  for(let n=1;n<=last;n++){const d=`${y}-${String(m).padStart(2,'0')}-${String(n).padStart(2,'0')}`,t=dayType(d),rec=state.days[d],done=t==='study'?!!rec?.studied&&!!rec?.quizzes?.length:!!rec?.quizzes?.length,partial=t==='study'&&rec?.studied&&!rec?.quizzes?.length,label={study:'ESTUDO',general:'GERAL',final:'SIMULADO',exam:'PROVA',unplanned:''}[t];cols.push(`<button type="button" data-day="${d}" class="day ${t} ${t!=='unplanned'&&done?'done':''} ${partial?'partial':''} ${selected===d&&t==='study'?'selected':''} ${t==='study'&&hasPending(rec)?'pending':''}" ${t==='unplanned'?'disabled':''} aria-label="${datePt(d)} ${label||'sem atividade'}${t==='study'&&hasPending(rec)?' — pendência em aberto':''}"><span>${n}</span>${label?`<small>${label}</small>`:''}${t==='study'&&hasPending(rec)?'<small class="pending-indicator">PENDÊNCIA</small>':''}</button>`)}
- $('calendarMonth').innerHTML=`<h3>${isDec?'DEZEMBRO 2026':'JANEIRO 2027'}</h3><div class="calgrid">${cols.join('')}</div>`;$('studyDayCount').textContent=STUDY.size;$('pendingMonthCount').textContent=[...STUDY].filter(d=>d.startsWith(month+'-')&&hasPending(state.days[d])).length;}
-function openDay(d){const t=dayType(d);if(t==='unplanned')return;selected=d;month=d.slice(0,7);show('day');$('dayTitle').textContent=new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'}).toUpperCase();$('dayTag').className='tag '+(t==='general'||t==='final'?'red':'');$('dayTag').textContent={study:'ESTUDO DIÁRIO',general:'SIMULADO GERAL',final:'RETA FINAL',exam:'PROVA TRT4'}[t];$('dayHint').textContent={study:'ESTUDO + SIMULADO E CORREÇÃO',general:'SIMULADO GERAL DO CONTEÚDO ACUMULADO',final:'SOMENTE SIMULADOS E CORREÇÃO',exam:'DIA DA PROVA'}[t];$('planTopic').value=sharedValue('day_'+d,getDay(d).topic||'');$('studyTime').value=getDay(d).studied||validStudyMinutes(getDay(d).studyMinutes)?formatStudyMinutes(studyMinutes(d,getDay(d))):'';$('generalTopic').value=sharedValue('sim_'+d,getDay(d).generalTopic||'');refreshMaterialPreview('planTopic');refreshMaterialPreview('generalTopic');$('previousGeneralTopic').value=getDay(d).generalTopic||'';$('previousGeneralTopicField').classList.toggle('hidden',!getDay(d).generalTopic);$('generalFeedback').textContent='';$('previousStudyTopic').value=getDay(d).topic||'';$('previousStudyTopicField').classList.toggle('hidden',!getDay(d).topic);$('studyFeedback').textContent='';renderPendingNotes();updateStudyButton();clearQuizForm();renderQuizzes();renderDaySections();}
+ $('calendarMonth').innerHTML=`<h3>${isDec?'DEZEMBRO 2026':'JANEIRO 2027'}</h3><div class="calgrid">${cols.join('')}</div>`;$('studyDayCount').textContent=STUDY.size;$('generalDayCount').textContent=GENERAL.size+Number(FINAL.has('2027-01-27'));$('pendingMonthCount').textContent=[...STUDY].filter(d=>d.startsWith(month+'-')&&hasPending(state.days[d])).length;}
+function openDay(d){const t=dayType(d);if(t==='unplanned')return;selected=d;month=d.slice(0,7);show('day');$('dayTitle').textContent=new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'}).toUpperCase();$('dayTag').className='tag '+(t==='general'||t==='final'?'red':'');$('dayTag').textContent={study:'ESTUDO DIÁRIO',general:'SIMULADO GERAL',final:'RETA FINAL',exam:'PROVA TRT4'}[t];$('dayHint').textContent={study:'ESTUDO + SIMULADO E CORREÇÃO',general:'SIMULADO GERAL DO CONTEÚDO ACUMULADO',final:'SOMENTE SIMULADOS E CORREÇÃO',exam:'DIA DA PROVA'}[t];$('planTopic').value=sharedValue('day_'+d,getDay(d).topic||'');$('studyTime').value=getDay(d).studied||validStudyMinutes(getDay(d).studyMinutes)?formatStudyMinutes(studyMinutes(d,getDay(d))):'';$('generalTopic').value=sharedValue('sim_'+d,getDay(d).generalTopic||'');refreshMaterialPreview('planTopic');refreshMaterialPreview('generalTopic');$('generalFeedback').textContent='';$('studyFeedback').textContent='';renderPendingNotes();updateStudyButton();clearQuizForm();renderQuizzes();renderDaySections();}
 function renderDaySections(){const t=dayType(selected),study=t==='study';$('pendingSection').classList.toggle('hidden',!study);$('generalContentSection').classList.toggle('hidden',!hasSimContent(selected));$('studySection').classList.toggle('hidden',!study);$('quizSection').classList.toggle('hidden',t==='exam');$('quizReviewField').classList.toggle('hidden',study);$('quizTitle').textContent=t==='general'?'SIMULADO GERAL':t==='final'?'SIMULADO DA RETA FINAL':'SIMULADO DO DIA';}
 function updateStudyButton(){const day=getDay(selected),done=!!day.studied;$('studyTime').disabled=done;$('completeStudy').className='btn '+(done?'done':'green');$('completeStudy').textContent=done?`ESTUDO CONCLUÍDO (${formatStudyMinutes(studyMinutes(selected,day))}) — DESFAZER`:'FINALIZAR ESTUDO'}
 function renderQuizRows(){const arr=[...subjects,{id:'legacy',name:'REGISTRO ANTIGO SEM DIVISÃO'}];$('quizSubjects').innerHTML=arr.map(s=>`<div class="quizrow ${s.id==='legacy'?'hidden':''}" data-srow="${s.id}"><span class="subjectname">${s.name}</span><input type="number" data-count="${s.id}" min="0" max="1000" step="1" placeholder="0" aria-label="Questões ${s.name}"><input type="number" data-correct="${s.id}" min="0" max="1000" step="1" placeholder="0" aria-label="Acertos ${s.name}"><output data-errors="${s.id}">0</output></div>`).join('')}
@@ -592,8 +592,8 @@ window.TRT4CloudBridge = {
       for (const [id,value] of Object.entries({planTopic:sharedValue('day_'+selected,day.topic||''),generalTopic:sharedValue('sim_'+selected,day.generalTopic||''),pendingNotes:day.pendingNotes||'',studyTime:day.studied||validStudyMinutes(day.studyMinutes)?formatStudyMinutes(studyMinutes(selected,day)):''})) $(id).value=Object.prototype.hasOwnProperty.call(draft,id)?draft[id]:value;
       if (!Object.prototype.hasOwnProperty.call(draft,'planTopic')) refreshMaterialPreview('planTopic');
       if (!Object.prototype.hasOwnProperty.call(draft,'generalTopic')) refreshMaterialPreview('generalTopic');
-      $('previousStudyTopic').value=day.topic||'';$('previousStudyTopicField').classList.toggle('hidden',!day.topic);
-      $('previousGeneralTopic').value=day.generalTopic||'';$('previousGeneralTopicField').classList.toggle('hidden',!day.generalTopic);
+      
+      
       refreshPendingStatus();updateStudyButton();renderQuizzes();renderDaySections();
     } else if (view === 'edital' && selectedEdital && changed(previous.subjectPlans?.[selectedEdital],state.subjectPlans?.[selectedEdital])) {
       const fallback = editalPrograms[selectedEdital].map(item=>'• '+item).join('\n');
