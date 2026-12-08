@@ -154,7 +154,7 @@
   <section class="surface" id="calendarView">
    <div class="panelhead"><h2>CRONOGRAMA</h2></div>
    <div id="calendarMonth" class="month"></div>
-   <div class="calendar-foot"><span><strong id="studyDayCount">34</strong> dias de estudo</span><span><strong id="generalDayCount">5</strong> simulados gerais (1 na reta final)</span><span><strong>6</strong> dias de reta final</span><span class="pending-legend"><strong id="pendingMonthCount">0</strong> dias com pendências</span></div>
+   <div class="calendar-foot"><span><strong id="studyDayCount">36</strong> dias de estudo</span><span><strong id="generalDayCount">6</strong> simulados gerais até 25/01</span><span><strong>5</strong> dias de reta final</span><span class="pending-legend"><strong id="pendingMonthCount">0</strong> dias com pendências</span></div>
   </section>
   <section class="surface hidden" id="dayView"><div class="content">
    <button id="backMonth" class="back" type="button">← VOLTAR AO MÊS</button>
@@ -162,7 +162,7 @@
    <p class="hint" id="dayHint"></p>
    <section class="block" id="studySection"><div class="blockhead"><h3>CONTEÚDO DO DIA</h3></div>
     <div class="field"><label for="planTopic">MATÉRIAS E ASSUNTOS</label><textarea id="planTopic" rows="4" placeholder="Registre o conteúdo reservado para este dia"></textarea></div>
-    <div class="field" style="margin-top:12px;max-width:240px"><label for="studyTime">TEMPO ESTUDADO</label><input type="text" id="studyTime" placeholder="Ex.: 3h20 ou 45min" autocomplete="off" maxlength="18" aria-describedby="studyTimeHint"><small id="studyTimeHint" style="color:var(--muted,#667278)">Informe somente o tempo efetivamente estudado.</small></div>
+    <div class="field" style="margin-top:12px;max-width:240px"><label for="studyTime">TEMPO ESTUDADO</label><input type="text" id="studyTime" placeholder="Ex.: 3h20 ou 45min" autocomplete="off" maxlength="18" aria-describedby="studyTimeHint"><small id="studyTimeHint" style="color:var(--muted,#667278)">Informe o tempo efetivo das matérias/revisão, sem incluir redação registrada separadamente nem simulados.</small></div>
     <div class="actions"><button class="btn" id="savePlan" type="button">SALVAR CONTEÚDO</button><button class="btn green" id="completeStudy" type="button">FINALIZAR ESTUDO</button></div>
     <div id="studyFeedback" class="feedback" role="status"></div>
 
@@ -210,14 +210,15 @@
   </section>
   <section class="surface hidden" id="historyView">
    <div class="panelhead"><h2>REGISTROS</h2></div>
+   <div class="content"><div class="actions"><button class="btn" type="button" id="resetRecordsBtn">ZERAR REGISTROS</button></div><p class="plan-note">Zera somente os registros pessoais (horas, conclusões, questões, acertos, redações realizadas, ajustes e pendências). Os textos planejados e links serão preservados. Requer conexão à conta; exporta backup antes de zerar.</p><div id="resetRecordsFeedback" class="feedback" role="status"></div></div>
    <div class="tablewrap"><table class="history"><thead><tr><th>DATA</th><th>ATIVIDADE</th><th>ESTUDO</th><th>QUESTÕES</th><th>ACERTOS</th></tr></thead><tbody id="historyBody"></tbody></table></div>
   </section>
      <section class="surface hidden" id="planningView">
     <div class="panelhead"><h2>PLANEJAMENTO</h2><small>PROVA 31/01/2027 • FCC</small></div>
     <div class="planning-content">
-     <div class="plan-section"><h3>DISTRIBUIÇÃO DO TEMPO POR MATÉRIA</h3><div class="plan-bars" id="planningBars"></div><div class="plan-fact" style="margin-top:12px"><strong>TOTAL DE ESTUDO ATIVO PLANEJADO</strong><strong id="planningTotal">103h10</strong></div><p class="plan-note">Carga planejada das seis matérias (sem redação, simulados e correções). A barra maior corresponde à matéria com maior carga.</p></div>
+     <div class="plan-section"><h3>DISTRIBUIÇÃO DO TEMPO POR MATÉRIA</h3><div class="plan-bars" id="planningBars"></div><div class="plan-fact" style="margin-top:12px"><strong>TOTAL DAS SEIS MATÉRIAS</strong><strong id="planningTotal">100h50</strong></div><p class="plan-note">Carga planejada das seis matérias. Acrescentam-se 6h de redação e 1h de revisão dirigida em 25/01, totalizando 107h50 de estudo ativo. Simulados e correções à parte.</p></div>
      <div class="plan-section"><h3>ACOMPANHAMENTO DO ESTUDO</h3><div class="plan-cards" id="planningProgressCards"></div><div class="plan-track plan-progress" role="progressbar" aria-label="Progresso das horas de estudo registradas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="planningProgress"><div class="plan-fill" id="planningProgressFill" style="width:0%"></div></div><p class="plan-note" id="planningProgressNote"></p></div>
-     <div class="plan-section"><h3>CALENDÁRIO E METAS</h3><div class="plan-facts" id="planningCalendar"></div><p class="plan-note">Capacidade de referência: 3h por dia normal e 5h em 18 e 19/01. O tempo real pode variar. O dia 21/12 está reservado para estudo sem conteúdo definido. A reserva não inclui redação, simulados ou correções.</p></div>
+     <div class="plan-section"><h3>CALENDÁRIO E METAS</h3><div class="plan-facts" id="planningCalendar"></div><p class="plan-note">Capacidade: 3h de estudo ativo por dia normal, até 5h em 18 e 19/01. Redação em 27/12, 14/01 e 25/01 (2h dentro das 3h). Revisão dirigida em 25/01 (1h). Simulado de 20/12 condicionado ao TAF. Reta final de 26 a 30/01 ainda a definir, incluindo práticas de redação em 27 e 29/01. Nos dias com redação, registre o tempo das matérias no dia e as horas de redação no controle próprio, sem contagem dupla.</p></div>
      <div class="plan-section"><h3>ESTRUTURA DA PROVA</h3><div class="plan-facts"><div class="plan-fact"><span>Conhecimentos gerais</span><strong>30 questões • peso 1</strong></div><div class="plan-fact"><span>Conhecimentos específicos</span><strong>30 questões • peso 2</strong></div><div class="plan-fact"><span>Redação</span><strong>Nota máxima 10</strong></div></div><div class="plan-weights" aria-label="Um terço do peso objetivo para gerais e dois terços para específicos"><span></span><span></span></div><div class="plan-legend"><span>Gerais: 33,3%</span><span>Específicos: 66,7%</span></div><p class="plan-note">Proporção dos pesos das questões objetivas, não uma projeção da nota final.</p></div>
      <div class="plan-section"><h3>DESEMPENHO POR MATÉRIA</h3><table class="plan-performance"><thead><tr><th>MATÉRIA</th><th>QUESTÕES</th><th>ACERTOS</th><th>%</th></tr></thead><tbody id="planningPerformance"></tbody></table><p class="plan-note">Resultados efetivos dos simulados, já descontados os ajustes. Não há registro de horas por matéria: o tempo real é registrado por dia.</p></div>
     </div>
@@ -334,13 +335,13 @@ function metrics(){
  const minutes=Math.max(0,grossMinutes-Math.round(hoursDeduct*60));return {hours:minutes/60,minutes,q,c,per};
 }
 
- // Metas de planejamento aprovadas em 02/12/2026. Painel derivado, sem novos campos de armazenamento.
+ // Metas do cronograma auditado em 08/12/2026. Painel derivado, sem alterar o esquema de armazenamento.
  const planningSubjects=[
   {id:'pt',label:'Português',minutes:660,topics:22,color:'#397fc5'},
   {id:'mrl',label:'Matemática e RLM',minutes:860,topics:7,color:'#dc852f'},
   {id:'leg',label:'Legislação',minutes:540,topics:5,color:'#c34242'},
-  {id:'dh',label:'Direitos Humanos',minutes:680,topics:30,color:'#8762b4'},
-  {id:'inf',label:'Informática',minutes:730,topics:14,color:'#c7a62d'},
+  {id:'dh',label:'Direitos Humanos',minutes:580,topics:30,color:'#8762b4'},
+  {id:'inf',label:'Informática',minutes:690,topics:14,color:'#c7a62d'},
   {id:'esp',label:'Específicos',minutes:2720,topics:51,color:'#398558'}
  ];
  function renderPlanning(){
@@ -348,17 +349,16 @@ function metrics(){
   const calendarMinutes=[...STUDY].reduce((a,d)=>a+legacyStudyMinutes(d),0);
   const completed=[...STUDY].filter(d=>state.days[d]?.studied).length;
   const activeMinutes=Object.entries(state.days).reduce((a,[date,day])=>a+(day.studied&&(recordedStudyDate(date)||validStudyMinutes(day.studyMinutes))?studyMinutes(date,day):0),0);
-  const progress=100*activeMinutes/goal,remaining=Math.max(0,goal-activeMinutes);
+  const essayGoal=360,reviewGoal=60,activeGoal=goal+essayGoal+reviewGoal,recordedActive=activeMinutes+essayMinutes(state),progress=100*recordedActive/activeGoal,remaining=Math.max(0,activeGoal-recordedActive);
   const pct=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
   const label=s=>`<span class="plan-label"><span class="plan-swatch" style="background:${s.color}"></span>${s.label}</span>`;
   $('planningBars').innerHTML=planningSubjects.map(s=>`<div><div class="plan-line">${label(s)}<strong>${formatStudyMinutes(s.minutes)}</strong></div><div class="plan-track"><div class="plan-fill" style="background:${s.color};width:${s.minutes/largest*100}%"></div></div></div>`).join('');
   $('planningTotal').textContent=formatStudyMinutes(goal);
-  const cards=[['Estudo ativo registrado',formatStudyMinutes(activeMinutes),'Antes de descontos gerais de horas'],['Horas até a meta',formatStudyMinutes(remaining),'Estimativa pelo tempo registrado'],['Dias concluídos',`${completed} / ${STUDY.size}`,'Dias de estudo do calendário'],['Tempo de redação',formatStudyMinutes(essayMinutes(state)),'Controle separado'],['Total líquido registrado',formatStudyMinutes(m.minutes),'Com redação e descontos'],['Questões / acertos',`${fmt(m.q)} / ${fmt(m.c)}`,m.q?`${pct(m.c/m.q*100)} de acertos`:'Nenhuma questão registrada']];
+  const cards=[['Estudo ativo registrado',formatStudyMinutes(recordedActive),'Matérias, revisão e redação; antes de descontos'],['Horas até a meta de 107h50',formatStudyMinutes(remaining),'Estimativa pelo tempo registrado'],['Dias concluídos',`${completed} / ${STUDY.size}`,'Dias de estudo do calendário'],['Tempo de redação',formatStudyMinutes(essayMinutes(state))+' / 6h','Controle separado'],['Total líquido registrado',formatStudyMinutes(m.minutes),'Com redação e descontos'],['Questões / acertos',`${fmt(m.q)} / ${fmt(m.c)}`,m.q?`${pct(m.c/m.q*100)} de acertos`:'Nenhuma questão registrada']];
   $('planningProgressCards').innerHTML=cards.map(([name,val,detail])=>`<div class="plan-kpi"><span>${name}</span><strong>${val}</strong><small>${detail}</small></div>`).join('');
   $('planningProgressFill').style.width=Math.min(100,progress)+'%';$('planningProgress').setAttribute('aria-valuenow',String(Math.min(100,Math.round(progress))));
-  $('planningProgressNote').textContent=`${pct(progress)} da meta de horas de estudo ativo registrada. Este indicador usa as horas dos dias concluídos antes de descontos globais, exclui redação e não mede a cobertura dos tópicos.`;
-  const fullFinal=['2027-01-27'].filter(d=>FINAL.has(d)).length;
-  const facts=[['Tópicos do edital',String(planningSubjects.reduce((a,s)=>a+s.topics,0))],['Dias de estudo ativo',String(STUDY.size)],['Capacidade de referência',formatStudyMinutes(calendarMinutes)],['Carga planejada',formatStudyMinutes(goal)],['Margem de referência',formatStudyMinutes(Math.max(0,calendarMinutes-goal))],['Simulados e correções diários (1h/dia)',formatStudyMinutes(STUDY.size*60)],['Simulados gerais programados',String(GENERAL.size+fullFinal)],['Reta final (26–30/01)',`${FINAL.size} dias`],['Prova objetiva e redação','31/01/2027']];
+  $('planningProgressNote').textContent=`${pct(progress)} da meta de horas de estudo ativo registrada. Este indicador soma as horas dos dias concluídos e as horas de redação antes de descontos globais; não mede a cobertura dos tópicos.`;
+  const facts=[['Dias de estudo ativo',String(STUDY.size)],['Seis matérias',formatStudyMinutes(goal)],['Redação (3 × 2h)',formatStudyMinutes(essayGoal)],['Revisão dirigida — 25/01',formatStudyMinutes(reviewGoal)],['Estudo ativo total',formatStudyMinutes(activeGoal)],['Capacidade de referência',formatStudyMinutes(calendarMinutes)],['Reserva potencial para atrasos',formatStudyMinutes(Math.max(0,calendarMinutes-activeGoal))],['Simulados e correções diários (1h/dia)',formatStudyMinutes(STUDY.size*60)],['Simulados gerais até 25/01',String(GENERAL.size)+' × 4h'],['Tempo de simulados gerais',formatStudyMinutes(GENERAL.size*240)],['Preparação total até 25/01',formatStudyMinutes(activeGoal+STUDY.size*60+GENERAL.size*240)],['Reta final (26–30/01)',`${FINAL.size} dias • a definir`],['Prova objetiva e redação','31/01/2027']];
   $('planningCalendar').innerHTML=facts.map(([name,val])=>`<div class="plan-fact"><span>${name}</span><strong>${val}</strong></div>`).join('');
   const performance=planningSubjects.map(s=>({label:label(s),...m.per[s.id]}));if(m.per.legacy.q)performance.push({label:'Sem divisão',...m.per.legacy});performance.push({label:'TOTAL',q:m.q,c:m.c});
   $('planningPerformance').innerHTML=performance.map(s=>`<tr><td>${s.label}</td><td>${fmt(s.q)}</td><td>${fmt(s.c)}</td><td>${s.q?pct(s.c/s.q*100):'—'}</td></tr>`).join('');
@@ -409,7 +409,7 @@ function openMonth(m){month=m;show('calendar')}
 function renderMonth(){const isDec=month==='2026-12',y=isDec?2026:2027,m=isDec?12:1,last=new Date(y,m,0).getDate(),first=new Date(y,m-1,1).getDay();
  const cols=['DOM','SEG','TER','QUA','QUI','SEX','SÁB'].map(w=>`<div class="weekday">${w}</div>`);for(let i=0;i<first;i++)cols.push('<div class="day empty"></div>');
  for(let n=1;n<=last;n++){const d=`${y}-${String(m).padStart(2,'0')}-${String(n).padStart(2,'0')}`,t=dayType(d),rec=state.days[d],done=t==='study'?!!rec?.studied&&!!rec?.quizzes?.length:!!rec?.quizzes?.length,partial=t==='study'&&rec?.studied&&!rec?.quizzes?.length,label={study:'ESTUDO',general:'GERAL',final:'SIMULADO',exam:'PROVA',unplanned:''}[t];cols.push(`<button type="button" data-day="${d}" class="day ${t} ${t!=='unplanned'&&done?'done':''} ${partial?'partial':''} ${selected===d&&t==='study'?'selected':''} ${t==='study'&&hasPending(rec)?'pending':''}" ${t==='unplanned'?'disabled':''} aria-label="${datePt(d)} ${label||'sem atividade'}${t==='study'&&hasPending(rec)?' — pendência em aberto':''}"><span>${n}</span>${label?`<small>${label}</small>`:''}${t==='study'&&hasPending(rec)?'<small class="pending-indicator">PENDÊNCIA</small>':''}</button>`)}
- $('calendarMonth').innerHTML=`<h3>${isDec?'DEZEMBRO 2026':'JANEIRO 2027'}</h3><div class="calgrid">${cols.join('')}</div>`;$('studyDayCount').textContent=STUDY.size;$('generalDayCount').textContent=GENERAL.size+Number(FINAL.has('2027-01-27'));$('pendingMonthCount').textContent=[...STUDY].filter(d=>d.startsWith(month+'-')&&hasPending(state.days[d])).length;}
+ $('calendarMonth').innerHTML=`<h3>${isDec?'DEZEMBRO 2026':'JANEIRO 2027'}</h3><div class="calgrid">${cols.join('')}</div>`;$('studyDayCount').textContent=STUDY.size;$('generalDayCount').textContent=GENERAL.size;$('pendingMonthCount').textContent=[...STUDY].filter(d=>d.startsWith(month+'-')&&hasPending(state.days[d])).length;}
 function openDay(d){const t=dayType(d);if(t==='unplanned')return;selected=d;month=d.slice(0,7);show('day');$('dayTitle').textContent=new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'}).toUpperCase();$('dayTag').className='tag '+(t==='general'||t==='final'?'red':'');$('dayTag').textContent={study:'ESTUDO DIÁRIO',general:'SIMULADO GERAL',final:'RETA FINAL',exam:'PROVA TRT4'}[t];$('dayHint').textContent={study:'ESTUDO + SIMULADO E CORREÇÃO',general:'SIMULADO GERAL DO CONTEÚDO ACUMULADO',final:'SOMENTE SIMULADOS E CORREÇÃO',exam:'DIA DA PROVA'}[t];$('planTopic').value=sharedValue('day_'+d,getDay(d).topic||'');$('studyTime').value=getDay(d).studied||validStudyMinutes(getDay(d).studyMinutes)?formatStudyMinutes(studyMinutes(d,getDay(d))):'';$('generalTopic').value=sharedValue('sim_'+d,getDay(d).generalTopic||'');refreshMaterialPreview('planTopic');refreshMaterialPreview('generalTopic');$('generalFeedback').textContent='';$('studyFeedback').textContent='';renderPendingNotes();updateStudyButton();clearQuizForm();renderQuizzes();renderDaySections();}
 function renderDaySections(){const t=dayType(selected),study=t==='study';$('pendingSection').classList.toggle('hidden',!study);$('generalContentSection').classList.toggle('hidden',!hasSimContent(selected));$('studySection').classList.toggle('hidden',!study);$('quizSection').classList.toggle('hidden',t==='exam');$('quizReviewField').classList.toggle('hidden',study);$('quizTitle').textContent=t==='general'?'SIMULADO GERAL':t==='final'?'SIMULADO DA RETA FINAL':'SIMULADO DO DIA';}
 function updateStudyButton(){const day=getDay(selected),done=!!day.studied;$('studyTime').disabled=done;$('completeStudy').className='btn '+(done?'done':'green');$('completeStudy').textContent=done?`ESTUDO CONCLUÍDO (${formatStudyMinutes(studyMinutes(selected,day))}) — DESFAZER`:'FINALIZAR ESTUDO'}
@@ -418,7 +418,7 @@ function collectQuiz(){const entries=[];let q=0,c=0,anyInvalid=false;for(const r
 function refreshQuiz(){const result=collectQuiz();$('previewQ').textContent=result.invalid?'—':fmt(result.q);$('previewC').textContent=result.invalid?'—':fmt(result.c);$('previewE').textContent=result.invalid?'—':fmt(result.q-result.c)}
 function clearQuizForm(){$('quizForm').reset();$('editQuizId').value='';$('quizSaveBtn').textContent='SALVAR SIMULADO';$('quizFeedback').textContent='';$('quizSubjects').querySelector('[data-srow="legacy"]').classList.add('hidden');refreshQuiz()}
 function renderQuizzes(){const quizzes=getDay(selected).quizzes||[];$('savedQuizzes').innerHTML=quizzes.length?`<div class="divider"></div><h3>SIMULADOS REGISTRADOS (${quizzes.length})</h3><ul class="pastlist">${quizzes.map(q=>{const r=countEntries(q);return `<li class="pastitem"><div><strong>${fmt(r.q)} QUESTÕES · ${fmt(r.c)} ACERTOS · ${fmt(r.q-r.c)} ERROS</strong><br><small>${esc(q.entries.map(e=>subjects.find(s=>s.id===e.subject)?.short||'SEM DIVISÃO').join(' | '))}</small>${q.review?`<br><small style="white-space:pre-wrap;overflow-wrap:anywhere">${dayType(selected)==='study'?'ANOTAÇÃO ANTERIOR DO SIMULADO':'REVISAR'}: ${esc(q.review)}</small>`:''}</div><div class="actions"><button type="button" class="btn" data-qedit="${esc(q.id)}">EDITAR</button><button type="button" class="btn red" data-qdelete="${esc(q.id)}">EXCLUIR</button></div></li>`}).join('')}</ul>`:''}
-function renderHistory(){const rows=[];for(const [d,day] of Object.entries(state.days)){const qq=(day.quizzes||[]).map(countEntries);const q=qq.reduce((a,b)=>a+b.q,0),c=qq.reduce((a,b)=>a+b.c,0);if(!day.studied&&!q&&!day.topic&&!day.generalTopic&&!day.pendingNotes)continue;rows.push({d,day,q,c})}for(const e of state.essays)rows.push({d:e.date,essay:e});for(const e of state.essayTimeLog||[])rows.push({d:e.date,essayTime:e});rows.sort((a,b)=>b.d.localeCompare(a.d));$('historyBody').innerHTML=rows.length?rows.map(x=>x.essayTime?`<tr><td>${datePt(x.d)}</td><td>REDAÇÃO — ${x.essayTime.minutes>0?'TEMPO ADICIONADO':'TEMPO RETIRADO'}</td><td>${x.essayTime.minutes>0?'+':'−'}${formatStudyMinutes(Math.abs(x.essayTime.minutes))}</td><td>—</td><td>—</td></tr>`:x.essay?`<tr data-essayrecord="${esc(x.essay.id)}"><td>${datePt(x.d)}</td><td>REDAÇÃO: ${esc(x.essay.theme.slice(0,60))}</td><td>—</td><td>—</td><td>—</td></tr>`:`<tr data-date="${x.d}"><td><b>${datePt(x.d)}</b></td><td>${dayType(x.d)==='study'?'ESTUDO / SIMULADO':dayType(x.d)==='general'?'SIMULADO GERAL':'SIMULADO'}${hasPending(x.day)?' · PENDÊNCIA':''}</td><td>${x.day.studied?formatStudyMinutes(studyMinutes(x.d,x.day)):'—'}</td><td>${x.q}</td><td>${x.c}</td></tr>`).join(''):'<tr><td colspan="5" class="emptymsg">NENHUM REGISTRO</td></tr>'}
+function renderHistory(){const rows=[];for(const [d,day] of Object.entries(state.days)){const qq=(day.quizzes||[]).map(countEntries);const q=qq.reduce((a,b)=>a+b.q,0),c=qq.reduce((a,b)=>a+b.c,0);if(!day.studied&&!q&&!day.pendingNotes)continue;rows.push({d,day,q,c})}for(const e of state.essays)rows.push({d:e.date,essay:e});for(const e of state.essayTimeLog||[])rows.push({d:e.date,essayTime:e});rows.sort((a,b)=>b.d.localeCompare(a.d));$('historyBody').innerHTML=rows.length?rows.map(x=>x.essayTime?`<tr><td>${datePt(x.d)}</td><td>REDAÇÃO — ${x.essayTime.minutes>0?'TEMPO ADICIONADO':'TEMPO RETIRADO'}</td><td>${x.essayTime.minutes>0?'+':'−'}${formatStudyMinutes(Math.abs(x.essayTime.minutes))}</td><td>—</td><td>—</td></tr>`:x.essay?`<tr data-essayrecord="${esc(x.essay.id)}"><td>${datePt(x.d)}</td><td>REDAÇÃO: ${esc(x.essay.theme.slice(0,60))}</td><td>—</td><td>—</td><td>—</td></tr>`:`<tr data-date="${x.d}"><td><b>${datePt(x.d)}</b></td><td>${dayType(x.d)==='study'?'ESTUDO / SIMULADO':dayType(x.d)==='general'?'SIMULADO GERAL':'SIMULADO'}${hasPending(x.day)?' · PENDÊNCIA':''}</td><td>${x.day.studied?formatStudyMinutes(studyMinutes(x.d,x.day)):'—'}</td><td>${x.q}</td><td>${x.c}</td></tr>`).join(''):'<tr><td colspan="5" class="emptymsg">NENHUM REGISTRO</td></tr>'}
 function resetEssay(){$('essayStudyTime').value='';$('essayNotesFeedback').textContent='';$('essayTimeFeedback').textContent=''}
 function renderEssays(){$('essayNotes').value=sharedValue('essayNotes',state.essayNotes||'');refreshMaterialPreview('essayNotes');$('essayTimeTotal').textContent=formatStudyMinutes(essayMinutes(state));resetEssay()}
 function changeEssayTime(sign){const input=$('essayStudyTime'),n=parseStudyTime(input.value),balance=essayMinutes(state);if(n===null){$('essayTimeFeedback').textContent='INFORME UM TEMPO VÁLIDO (EX.: 1h30 OU 45min)';input.focus();return}if(sign<0&&n>balance){$('essayTimeFeedback').textContent=`MÁXIMO DISPONÍVEL: ${formatStudyMinutes(balance)}`;return}const delta=sign*n;(state.essayTimeLog ||= []).push({id:'et-'+Date.now()+'-'+Math.random().toString(36).slice(2),date:localDate(),minutes:delta});if(CONTENT_ADMIN)state.essayNotes=$('essayNotes').value;if(save()){refreshMaterialPreview('essayNotes');$('essayTimeTotal').textContent=formatStudyMinutes(essayMinutes(state));input.value='';$('essayTimeFeedback').textContent=`${formatStudyMinutes(n)} ${sign>0?'ADICIONADOS':'RETIRADOS'}; TOTAL: ${formatStudyMinutes(essayMinutes(state))}`}}
@@ -584,7 +584,25 @@ $('exportCsv').addEventListener('click',()=>{const rows=[['tipo','data','assunto
 $('importBtn').addEventListener('click',async()=>{const f=$('importFile').files[0];if(!f){$('backupFeedback').textContent='SELECIONE UM JSON';return}try{const x=JSON.parse(await f.text());let imported;if([2,3,4].includes(x?.schema_version)&&x.days&&typeof x.days==='object'&&!Array.isArray(x.days))imported=hydrate(x);else if(Array.isArray(x?.records)){imported=fresh();migrateRecords(x.records,imported.days)}else throw Error('FORMATO INVÁLIDO');for(const [date,d] of Object.entries(imported.days)){if(!validDate(date)||!Array.isArray(d.quizzes)||d.quizzes.some(q=>q.entries.some(e=>!Number.isInteger(e.questions)||e.questions<1||!Number.isInteger(e.correct)||e.correct<0||e.correct>e.questions)))throw Error('QUESTÕES OU DATAS INVÁLIDAS')}if(!confirm('IMPORTAR BACKUP? DATAS EXISTENTES SERÃO SUBSTITUÍDAS.'))return;state.days={...state.days,...imported.days};const merged=new Map(state.essays.map(e=>[e.id,e]));for(const essay of imported.essays)merged.set(essay.id,essay);state.essays=[...merged.values()];const adjusted=new Map((state.adjustments||[]).map(a=>[a.id,a]));for(const a of imported.adjustments||[])adjusted.set(a.id,a);state.adjustments=[...adjusted.values()];if(imported.subjectPlans)state.subjectPlans={...state.subjectPlans,...imported.subjectPlans};if(typeof imported.essayNotes==='string')state.essayNotes=imported.essayNotes;if(imported.essayTimeLog){const ledger=new Map((state.essayTimeLog||[]).map(e=>[e.id,e]));for(const e of imported.essayTimeLog)ledger.set(e.id,e);state.essayTimeLog=[...ledger.values()]}if(save()){$('backupFeedback').textContent='BACKUP IMPORTADO';show('backup')}}catch(err){$('backupFeedback').textContent='ERRO: '+err.message}});
 
 // Ponte isolada: mantém o armazenamento local e permite ativar a nuvem sem mudar os registros existentes.
+function clearedRecords(raw){
+ const next=JSON.parse(JSON.stringify(raw));
+ for(const [date,d] of Object.entries(next.days||{})){
+  const keep={topic:typeof d.topic==='string'?d.topic:'',studied:false,quizzes:[]};
+  if(typeof d.generalTopic==='string')keep.generalTopic=d.generalTopic;
+  if(keep.topic||keep.generalTopic)next.days[date]=keep;else delete next.days[date];
+ }
+ next.essays=[];next.adjustments=[];next.essayTimeLog=[];
+ return next;
+}
 window.TRT4CloudBridge = {
+  resetRecords: () => {
+    const previous=state;
+    const snapshot={schema_version:4,project:'TRT4 Policia Judicial',exported_at:new Date().toISOString(),...JSON.parse(JSON.stringify(state)),...(!CONTENT_ADMIN&&Object.keys(sharedTexts).length?{sharedContentReference:sharedTexts}:{})};
+    download(JSON.stringify(snapshot,null,2),'TRT4_BACKUP_ANTES_DE_ZERAR_'+localDate()+'.json','application/json;charset=utf-8');
+    state=hydrate(clearedRecords(state));
+    if(!save()){state=previous;return false;}
+    renderHistory();renderTop();return true;
+  },
   applyShared: applySharedTexts,
   read: () => JSON.parse(JSON.stringify(state)),
   hasData: (data) => Object.values(data.days || {}).some(d => d?.studied || !!d?.topic || !!d?.generalTopic || !!d?.pendingNotes || (d?.quizzes || []).length > 0)
@@ -850,6 +868,17 @@ window.addEventListener('trt4:changed', () => {
   clearTimeout(timer);
   timer = setTimeout(flush, 600);
   showStatus('ALTERAÇÕES LOCAIS — AGUARDANDO SINCRONIZAÇÃO');
+});
+document.getElementById('resetRecordsBtn').addEventListener('click', async () => {
+ const feedback=document.getElementById('resetRecordsFeedback');
+ if(!initialized||!currentUser||!currentRef||!navigator.onLine){feedback.textContent='ENTRE COM GOOGLE E AGUARDE A SINCRONIZAÇÃO PARA ZERAR.';return;}
+ if(writing||writePending){feedback.textContent='AGUARDE O SALVAMENTO NA NUVEM ANTES DE ZERAR.';return;}
+ if(!confirm('ZERAR REGISTROS DE '+SITE_LABEL+'?\n\nAs horas, estudos concluídos, questões, acertos, redações realizadas, ajustes e pendências serão apagados desta conta. Os textos e links serão preservados. Será gerado um backup JSON. Feche outras abas do site antes de continuar.'))return;
+ if(bridge.resetRecords()){
+  feedback.textContent='REGISTROS LOCAIS ZERADOS. CONFIRA A CONFIRMAÇÃO DE SALVAMENTO NA NUVEM.';
+  clearTimeout(timer);await flush();
+  if(!writePending&&!writing&&initialized)feedback.textContent='REGISTROS ZERADOS E SINCRONIZADOS. TEXTOS E LINKS PRESERVADOS.';
+ }
 });
 window.addEventListener('online', () => {if (initialized && writePending) flush();else if(initialized){if(SITE_ROLE==='andre'&&sharedReady)publishShared(bridge.read());else if(!sharedReady)startShared();}});
 login.addEventListener('click', async () => {
