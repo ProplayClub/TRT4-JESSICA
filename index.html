@@ -268,7 +268,7 @@ const subjects=[
 ];
 const $=id=>document.getElementById(id);const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dayType=date=>STUDY.has(date)?'study':GENERAL.has(date)?'general':FINAL.has(date)?'final':date==='2027-01-31'?'exam':'unplanned';
-const STUDY=new Set(),GENERAL=new Set(['2026-12-13','2026-12-20','2026-12-30','2027-01-10']),FINAL=new Set();
+const STUDY=new Set(),GENERAL=new Set(['2026-12-13','2026-12-20','2026-12-30','2027-01-10','2027-01-17','2027-01-24']),FINAL=new Set();
 // Duração antiga usada somente para manter as horas dos registros já concluídos.
 const legacyStudyMinutes=date=>['2027-01-18','2027-01-19'].includes(date)?300:180;
 const validStudyMinutes=n=>Number.isInteger(n)&&n>0&&n<=1440;
@@ -285,7 +285,7 @@ function parseStudyTime(value){const v=String(value).trim().toLowerCase().replac
 const recordedStudyDate=date=>STUDY.has(date)||['2026-12-02','2026-12-03','2026-12-04','2026-12-05','2026-12-07','2026-12-30'].includes(date);
 const hasSimContent=date=>['general','final'].includes(dayType(date));
 function fillDays(a,b,set){for(let d=new Date(a+'T12:00:00Z'),end=new Date(b+'T12:00:00Z');d<=end;d.setUTCDate(d.getUTCDate()+1))set.add(d.toISOString().slice(0,10))}
-[['2026-12-08','2026-12-12'],['2026-12-14','2026-12-19'],['2026-12-21','2026-12-23'],['2026-12-28','2026-12-29'],['2027-01-04','2027-01-09'],['2027-01-11','2027-01-16'],['2027-01-18','2027-01-23']].forEach(([a,b])=>fillDays(a,b,STUDY));fillDays('2027-01-25','2027-01-30',FINAL);
+[['2026-12-08','2026-12-12'],['2026-12-14','2026-12-19'],['2026-12-21','2026-12-23'],['2026-12-28','2026-12-29'],['2027-01-04','2027-01-09'],['2027-01-11','2027-01-16'],['2027-01-18','2027-01-23']].forEach(([a,b])=>fillDays(a,b,STUDY));STUDY.add('2027-01-25');fillDays('2027-01-26','2027-01-30',FINAL);
 const validDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&!Number.isNaN(Date.parse(d+'T12:00:00Z'));
 const datePt=d=>d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4);
 const fmt=n=>Number(n||0).toLocaleString('pt-BR');
@@ -358,7 +358,7 @@ function metrics(){
   $('planningProgressFill').style.width=Math.min(100,progress)+'%';$('planningProgress').setAttribute('aria-valuenow',String(Math.min(100,Math.round(progress))));
   $('planningProgressNote').textContent=`${pct(progress)} da meta de horas de estudo ativo registrada. Este indicador usa as horas dos dias concluídos antes de descontos globais, exclui redação e não mede a cobertura dos tópicos.`;
   const fullFinal=['2027-01-27'].filter(d=>FINAL.has(d)).length;
-  const facts=[['Tópicos do edital',String(planningSubjects.reduce((a,s)=>a+s.topics,0))],['Dias de estudo ativo',String(STUDY.size)],['Capacidade de referência',formatStudyMinutes(calendarMinutes)],['Carga planejada',formatStudyMinutes(goal)],['Margem de referência',formatStudyMinutes(Math.max(0,calendarMinutes-goal))],['Simulados e correções diários (1h/dia)',formatStudyMinutes(STUDY.size*60)],['Simulados gerais programados',String(GENERAL.size+fullFinal)],['Reta final (25–30/01)',`${FINAL.size} dias`],['Prova objetiva e redação','31/01/2027']];
+  const facts=[['Tópicos do edital',String(planningSubjects.reduce((a,s)=>a+s.topics,0))],['Dias de estudo ativo',String(STUDY.size)],['Capacidade de referência',formatStudyMinutes(calendarMinutes)],['Carga planejada',formatStudyMinutes(goal)],['Margem de referência',formatStudyMinutes(Math.max(0,calendarMinutes-goal))],['Simulados e correções diários (1h/dia)',formatStudyMinutes(STUDY.size*60)],['Simulados gerais programados',String(GENERAL.size+fullFinal)],['Reta final (26–30/01)',`${FINAL.size} dias`],['Prova objetiva e redação','31/01/2027']];
   $('planningCalendar').innerHTML=facts.map(([name,val])=>`<div class="plan-fact"><span>${name}</span><strong>${val}</strong></div>`).join('');
   const performance=planningSubjects.map(s=>({label:label(s),...m.per[s.id]}));if(m.per.legacy.q)performance.push({label:'Sem divisão',...m.per.legacy});performance.push({label:'TOTAL',q:m.q,c:m.c});
   $('planningPerformance').innerHTML=performance.map(s=>`<tr><td>${s.label}</td><td>${fmt(s.q)}</td><td>${fmt(s.c)}</td><td>${s.q?pct(s.c/s.q*100):'—'}</td></tr>`).join('');
