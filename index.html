@@ -285,7 +285,7 @@ function parseStudyTime(value){const v=String(value).trim().toLowerCase().replac
 const recordedStudyDate=date=>STUDY.has(date)||['2026-12-02','2026-12-03','2026-12-04','2026-12-05','2026-12-07','2026-12-30'].includes(date);
 const hasSimContent=date=>['general','final'].includes(dayType(date));
 function fillDays(a,b,set){for(let d=new Date(a+'T12:00:00Z'),end=new Date(b+'T12:00:00Z');d<=end;d.setUTCDate(d.getUTCDate()+1))set.add(d.toISOString().slice(0,10))}
-[['2026-12-08','2026-12-12'],['2026-12-14','2026-12-19'],['2026-12-21','2026-12-23'],['2026-12-28','2026-12-29'],['2027-01-04','2027-01-09'],['2027-01-11','2027-01-16'],['2027-01-18','2027-01-23']].forEach(([a,b])=>fillDays(a,b,STUDY));STUDY.add('2027-01-25');fillDays('2027-01-26','2027-01-30',FINAL);
+[['2026-12-08','2026-12-12'],['2026-12-14','2026-12-19'],['2026-12-21','2026-12-23'],['2026-12-27','2026-12-29'],['2027-01-04','2027-01-09'],['2027-01-11','2027-01-16'],['2027-01-18','2027-01-23']].forEach(([a,b])=>fillDays(a,b,STUDY));STUDY.add('2027-01-25');fillDays('2027-01-26','2027-01-30',FINAL);
 const validDate=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&!Number.isNaN(Date.parse(d+'T12:00:00Z'));
 const datePt=d=>d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4);
 const fmt=n=>Number(n||0).toLocaleString('pt-BR');
