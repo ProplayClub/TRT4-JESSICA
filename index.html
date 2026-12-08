@@ -56,6 +56,10 @@
 .subject-link:focus-visible{outline:2px solid var(--green);outline-offset:-2px;border-radius:3px}
 .subject-link.active{color:var(--green);font-weight:800}
 .subject-link-label{display:inline}
+/* Triângulo de navegação antes de cada matéria e da redação. */
+.right .subject-link{display:flex;align-items:baseline;gap:6px}
+.right .subject-link::before{content:"▸";flex:none;color:currentColor;font-size:13px;line-height:1}
+
 .edital-panel .edital-top{padding:21px 25px 17px;border-bottom:2px solid var(--darkline)}
 .edital-panel .edital-top h2{font-size:21px;font-weight:850;letter-spacing:.15px;line-height:1.3;margin:14px 0 7px;text-transform:uppercase;overflow-wrap:anywhere}
 .edital-panel .edital-top .edital-ref{font-size:11px;font-weight:700;color:var(--muted);margin:0;line-height:1.6}
@@ -474,12 +478,30 @@ function initMaterialEditors(){
   edit.addEventListener('click',()=>{editor.classList.remove('hidden');preview.classList.add('hidden');edit.classList.add('hidden');hint.classList.remove('hidden');editor.focus();});
  }
 }
+// Realça apenas os cabeçalhos e os rótulos solicitados, sem mudar o texto salvo.
+function appendMaterialText(parent,value,atLineStart=true){
+ const subjects=/^(\s*)((?:[🟦🟧🟥🟪🟨🟩]\s*)?(?:LÍNGUA PORTUGUESA|PORTUGUÊS|MATEMÁTICA E RLM|MATEMÁTICA E RACIOCÍNIO LÓGICO|NOÇÕES DE LEGISLAÇÃO|LEGISLAÇÃO|NOÇÕES DE DIREITOS HUMANOS|DIREITOS HUMANOS|NOÇÕES DE INFORMÁTICA|INFORMÁTICA|CONHECIMENTOS ESPECÍFICOS|ESPECÍFICOS|AGENTE DE POLÍCIA JUDICIAL|REDAÇÃO))([ \t]*)$/iu;
+ const labels=/^([ \t]*)(PDF DE ESTUDO:|SIMULADO DIÁRIO:|SIMULADO GERAL:)(.*)$/iu;
+ const lines=String(value).split('\n');
+ lines.forEach((line,i)=>{
+  if(i)parent.appendChild(document.createTextNode('\n'));
+  const match=(i||atLineStart)?(line.match(labels)||line.match(subjects)):null;
+  if(!match){parent.appendChild(document.createTextNode(line));return;}
+  const strong=document.createElement('strong');strong.textContent=match[2];
+  if(match[1])parent.appendChild(document.createTextNode(match[1]));
+  parent.appendChild(strong);
+  if(match[3])parent.appendChild(document.createTextNode(match[3]));
+ });
+}
 function refreshMaterialPreview(id){
  const ui=pdfEditors.get(id);if(!ui)return;const {editor,preview,edit,hint}=ui;
  const parts=splitMaterialLinks(editor.value,id==='generalTopic'?'simulado':'estudo'),hasLinks=parts.some(p=>p.url);
  preview.replaceChildren();
- for(const part of parts){if(part.url){const a=document.createElement('a');a.href=part.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=part.text;a.title=part.url;preview.appendChild(a);}else preview.appendChild(document.createTextNode(part.text));}
- editor.classList.toggle('hidden',hasLinks||!CONTENT_ADMIN);preview.classList.toggle('hidden',!hasLinks&&CONTENT_ADMIN);edit.classList.toggle('hidden',!hasLinks||!CONTENT_ADMIN);hint.classList.toggle('hidden',hasLinks&&CONTENT_ADMIN);
+ let atLineStart=true;
+ for(const part of parts){if(part.url){const a=document.createElement('a');a.href=part.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=part.text;a.title=part.url;preview.appendChild(a);atLineStart=false;}else{appendMaterialText(preview,part.text,atLineStart);if(part.text.length)atLineStart=part.text.endsWith('\n');}}
+ // Nos dias de estudo/simulado, o texto salvo é formatado mesmo antes da inclusão de links.
+ const showPreview=hasLinks||!CONTENT_ADMIN||(['planTopic','generalTopic'].includes(id)&&!!editor.value.trim());
+ editor.classList.toggle('hidden',showPreview);preview.classList.toggle('hidden',!showPreview);edit.classList.toggle('hidden',!showPreview||!CONTENT_ADMIN);hint.classList.toggle('hidden',showPreview&&CONTENT_ADMIN);
 }
 initMaterialEditors();
 if(!CONTENT_ADMIN)for(const id of ['savePlan','saveGeneralTopic','saveEditalPlan','saveEssayNotes'])$(id).classList.add('hidden');
